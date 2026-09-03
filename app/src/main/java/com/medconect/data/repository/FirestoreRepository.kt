@@ -15,6 +15,22 @@ class FirestoreRepository @Inject constructor(
     private val firestore: FirebaseFirestore
 ) {
     // --- Doctors ---
+    fun getDoctorsFlow(): Flow<List<Doctor>> = callbackFlow {
+        val subscription = firestore.collection("doctors")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    android.util.Log.e("FirestoreRepository", "Erro ao carregar médicos", error)
+                    trySend(emptyList())
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    val doctorsList = snapshot.toObjects(Doctor::class.java)
+                    trySend(doctorsList)
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
+
     suspend fun getDoctors(): List<Doctor> {
         return try {
             firestore.collection("doctors")
@@ -22,6 +38,7 @@ class FirestoreRepository @Inject constructor(
                 .await()
                 .toObjects(Doctor::class.java)
         } catch (e: Exception) {
+            android.util.Log.e("FirestoreRepository", "Erro em getDoctors", e)
             emptyList()
         }
     }
@@ -135,8 +152,24 @@ class FirestoreRepository @Inject constructor(
             ref.set(newRecord).await()
             true
         } catch (e: Exception) {
+            android.util.Log.e("FirestoreRepository", "Erro ao salvar prontuário", e)
             false
         }
+    }
+
+    fun getPatientHistoryFlow(patientId: String): Flow<List<ClinicalRecord>> = callbackFlow {
+        val subscription = firestore.collection("clinical_records")
+            .whereEqualTo("patientId", patientId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    android.util.Log.e("FirestoreRepository", "Erro ao carregar prontuário", error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    trySend(snapshot.toObjects(ClinicalRecord::class.java))
+                }
+            }
+        awaitClose { subscription.remove() }
     }
 
     suspend fun getPatientHistory(patientId: String): List<ClinicalRecord> {

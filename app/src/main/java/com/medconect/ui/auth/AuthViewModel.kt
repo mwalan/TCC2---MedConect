@@ -72,6 +72,7 @@ class AuthViewModel @Inject constructor(
 
     private fun mapFirebaseError(message: String): String {
         return when {
+            message.contains("PERMISSION_DENIED", ignoreCase = true) || message.contains("permission-denied", ignoreCase = true) -> "Permissão negada no Firestore. Altere as Regras (Rules) no Firebase para 'allow read, write: if true;'."
             message.contains("email address is already in use", ignoreCase = true) -> "Este e-mail já está cadastrado por outra conta."
             message.contains("badly formatted", ignoreCase = true) -> "O formato do e-mail inserido é inválido."
             message.contains("weak password", ignoreCase = true) -> "A senha é muito fraca. Digite pelo menos 6 caracteres."

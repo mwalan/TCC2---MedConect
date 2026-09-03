@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.data.model.SPECIALTIES_LIST
 import com.medconect.ui.components.MedConectButton
 import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
@@ -31,7 +32,9 @@ fun RegisterDoctorScreen(
     var crm by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
-    var specialty by remember { mutableStateOf("Clínico Geral") }
+    var isExpanded by remember { mutableStateOf(false) }
+    var selectedSpecialty by remember { mutableStateOf(SPECIALTIES_LIST.first()) }
+    var customSpecialty by remember { mutableStateOf("") }
     var education by remember { mutableStateOf("") }
     var localError by remember { mutableStateOf<String?>(null) }
 
@@ -91,12 +94,19 @@ fun RegisterDoctorScreen(
 
             val displayError = localError ?: errorMessage
             if (displayError != null) {
-                Text(
-                    text = displayError,
-                    color = Color.Red,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
+                Surface(
+                    color = Color(0xFFFEE2E2),
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+                ) {
+                    Text(
+                        text = displayError,
+                        color = Color(0xFF991B1B),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
             }
 
             OutlinedTextField(
@@ -154,13 +164,54 @@ fun RegisterDoctorScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            OutlinedTextField(
-                value = specialty,
-                onValueChange = { specialty = it; localError = null },
-                label = { Text("Especialidade Principal *") },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !isLoading
-            )
+            // Menu suspenso de Especialidades
+            ExposedDropdownMenuBox(
+                expanded = isExpanded,
+                onExpandedChange = { if (!isLoading) isExpanded = !isExpanded },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedTextField(
+                    value = selectedSpecialty,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Especialidade Principal *") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isExpanded) },
+                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                    modifier = Modifier
+                        .menuAnchor()
+                        .fillMaxWidth(),
+                    enabled = !isLoading
+                )
+
+                ExposedDropdownMenu(
+                    expanded = isExpanded,
+                    onDismissRequest = { isExpanded = false }
+                ) {
+                    SPECIALTIES_LIST.forEach { item ->
+                        DropdownMenuItem(
+                            text = { Text(item) },
+                            onClick = {
+                                selectedSpecialty = item
+                                isExpanded = false
+                                localError = null
+                            }
+                        )
+                    }
+                }
+            }
+
+            // Campo de texto adicional se escolher "Outras"
+            if (selectedSpecialty == "Outras") {
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = customSpecialty,
+                    onValueChange = { customSpecialty = it; localError = null },
+                    label = { Text("Especifique a Especialidade *") },
+                    placeholder = { Text("Ex: Cirurgia Cardíaca") },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !isLoading
+                )
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -196,9 +247,13 @@ fun RegisterDoctorScreen(
                 MedConectButton(
                     text = "Concluir Registro Médico",
                     onClick = {
+                        val finalSpecialty = if (selectedSpecialty == "Outras") customSpecialty.trim() else selectedSpecialty
                         when {
                             name.isBlank() || email.isBlank() || crm.isBlank() -> {
                                 localError = "Por favor, preencha todos os campos obrigatórios."
+                            }
+                            selectedSpecialty == "Outras" && customSpecialty.isBlank() -> {
+                                localError = "Por favor, especifique qual é a sua especialidade."
                             }
                             password.length < 6 -> {
                                 localError = "A senha deve ter no mínimo 6 caracteres."
@@ -208,7 +263,7 @@ fun RegisterDoctorScreen(
                             }
                             else -> {
                                 localError = null
-                                onRegister(name, email, crm, password, specialty, education)
+                                onRegister(name, email, crm, password, finalSpecialty, education)
                             }
                         }
                     },

@@ -52,14 +52,36 @@ class PatientViewModel @Inject constructor(
 
     fun loadDoctors() {
         viewModelScope.launch {
-            _doctors.value = repository.getDoctors()
+            repository.getDoctorsFlow().collect { list ->
+                _doctors.value = list
+            }
         }
     }
 
     fun loadHistory(patientId: String) {
         viewModelScope.launch {
-            _history.value = repository.getPatientHistory(patientId)
+            repository.getPatientHistoryFlow(patientId).collect { list ->
+                _history.value = list
+            }
         }
+    }
+
+    fun saveClinicalRecord(record: ClinicalRecord) {
+        viewModelScope.launch {
+            repository.saveClinicalRecord(record)
+        }
+    }
+
+    suspend fun getDoctorById(doctorId: String): Doctor? {
+        return repository.getDoctorById(doctorId)
+    }
+
+    suspend fun getPatientById(patientId: String): Patient? {
+        return repository.getPatientById(patientId)
+    }
+
+    fun getDoctorAppointments(doctorId: String): Flow<List<Appointment>> {
+        return repository.getDoctorAppointments(doctorId)
     }
 
     fun bookAppointment(appointment: Appointment) {

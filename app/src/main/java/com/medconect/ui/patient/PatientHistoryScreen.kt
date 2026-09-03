@@ -1,6 +1,7 @@
 package com.medconect.ui.patient
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -31,6 +32,13 @@ fun PatientHistoryScreen(
     onNavigateToMessages: () -> Unit = {}
 ) {
     var searchQuery by remember { mutableStateOf("") }
+
+    val filteredRecords = records.filter { record ->
+        record.doctorName.contains(searchQuery, ignoreCase = true) ||
+        record.doctorSpecialty.contains(searchQuery, ignoreCase = true) ||
+        record.date.contains(searchQuery, ignoreCase = true) ||
+        record.prescriptionText.contains(searchQuery, ignoreCase = true)
+    }
 
     Scaffold(
         topBar = {
@@ -82,13 +90,26 @@ fun PatientHistoryScreen(
             )
 
             // Lista de Registros
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(records) { record ->
-                    HistoryCard(record)
+            if (filteredRecords.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (records.isEmpty()) "Você ainda não possui nenhuma receita ou prontuário registrado." else "Nenhum prontuário encontrado com o filtro inserido.",
+                        color = Color.Gray,
+                        fontSize = 14.sp
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(filteredRecords) { record ->
+                        HistoryCard(record)
+                    }
                 }
             }
         }
@@ -115,7 +136,7 @@ fun HistoryCard(record: ClinicalRecord) {
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
-                        text = "Ver Ficha",
+                        text = "Receita Emitida",
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         fontSize = 11.sp,
                         color = TealPrimary,
@@ -126,18 +147,34 @@ fun HistoryCard(record: ClinicalRecord) {
             
             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFF1F5F9))
             
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Edit, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(14.dp))
+            if (record.prescriptionText.isNotBlank()) {
                 Text(
-                    text = "Receituário Emitido",
+                    text = "Prescrição / Condutas:",
                     fontSize = 12.sp,
-                    color = Color.Gray,
-                    modifier = Modifier.padding(start = 4.dp).weight(1f)
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1E293B)
                 )
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "${record.examsOrdered.size} exames",
+                    text = record.prescriptionText,
+                    fontSize = 13.sp,
+                    color = Color(0xFF475569)
+                )
+            }
+
+            if (record.examsOrdered.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Exames Solicitados:",
                     fontSize = 12.sp,
-                    color = Color.Gray
+                    fontWeight = FontWeight.Bold,
+                    color = TealPrimary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = record.examsOrdered.joinToString(", "),
+                    fontSize = 13.sp,
+                    color = Color(0xFF475569)
                 )
             }
         }
@@ -155,6 +192,7 @@ fun PatientHistoryPreview() {
                     date = "15/06/2026",
                     doctorName = "Dra. Luiza Souza Silva",
                     doctorSpecialty = "Pediatra",
+                    prescriptionText = "1. Ibuprofeno 600mg - 1 comprimido a cada 8 horas.",
                     examsOrdered = listOf("Hemograma", "Urina")
                 ),
                 ClinicalRecord(
@@ -162,6 +200,7 @@ fun PatientHistoryPreview() {
                     date = "10/05/2026",
                     doctorName = "Dr. Alan Medina Wehbe",
                     doctorSpecialty = "Ortopedista",
+                    prescriptionText = "1. Dipirona 500mg - 1 comprimido a cada 6 horas se houver dor.",
                     examsOrdered = listOf("Raio-X")
                 )
             )

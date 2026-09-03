@@ -80,8 +80,16 @@ dependencies {
 
     // Google Services & Calendar API
     implementation("com.google.android.gms:play-services-auth:21.2.0")
-    implementation("com.google.api-client:google-api-client-android:2.6.0")
-    implementation("com.google.apis:google-api-services-calendar:v3-rev20220715-2.0.0")
+    implementation("com.google.api-client:google-api-client-android:2.6.0") {
+        exclude(group = "io.grpc")
+        exclude(group = "com.google.guava", module = "guava-jdk5")
+        exclude(group = "org.apache.httpcomponents")
+    }
+    implementation("com.google.apis:google-api-services-calendar:v3-rev20220715-2.0.0") {
+        exclude(group = "io.grpc")
+        exclude(group = "com.google.guava", module = "guava-jdk5")
+        exclude(group = "org.apache.httpcomponents")
+    }
 
     // Coil for images
     implementation("io.coil-kt:coil-compose:2.7.0")

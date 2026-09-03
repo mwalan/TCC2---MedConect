@@ -26,20 +26,47 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.data.model.Appointment
+import com.medconect.data.model.AppointmentStatus
 import com.medconect.data.model.Doctor
 import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+
+fun getNext7Days(): List<Pair<String, String>> {
+    val result = mutableListOf<Pair<String, String>>()
+    val calendar = Calendar.getInstance()
+    val dayNames = arrayOf("DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB")
+    val sdf = SimpleDateFormat("dd/MM", Locale.getDefault())
+    
+    for (i in 0 until 7) {
+        val dayName = dayNames[calendar.get(Calendar.DAY_OF_WEEK) - 1]
+        val dateStr = sdf.format(calendar.time)
+        result.add(Pair(dayName, dateStr))
+        calendar.add(Calendar.DAY_OF_MONTH, 1)
+    }
+    return result
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DoctorProfileScreen(
     doctor: Doctor,
+    existingAppointments: List<Appointment> = emptyList(),
     onNavigateBack: () -> Unit = {},
     onConfirmAppointment: (String, String) -> Unit = { _, _ -> }
 ) {
-    var selectedDate by remember { mutableStateOf("14/07") }
+    val daysList = remember { getNext7Days() }
+    var selectedDate by remember { mutableStateOf(daysList.firstOrNull()?.second ?: "03/09") }
     var selectedTime by remember { mutableStateOf("") }
     val scrollState = rememberScrollState()
+
+    // Horários já reservados na data selecionada
+    val bookedTimes = existingAppointments
+        .filter { it.date == selectedDate && it.status != AppointmentStatus.CANCELLED }
+        .map { it.time }
 
     Scaffold(
         topBar = {
@@ -71,7 +98,7 @@ fun DoctorProfileScreen(
             // Seção de Agendamento
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "Escolha uma Data para Consulta (7 dias):",
+                    text = "Escolha uma Data para Consulta (Próximos 7 dias):",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B)
@@ -80,14 +107,18 @@ fun DoctorProfileScreen(
                 Spacer(modifier = Modifier.height(12.dp))
                 
                 DateSelector(
+                    daysList = daysList,
                     selectedDate = selectedDate,
-                    onDateSelected = { selectedDate = it }
+                    onDateSelected = { 
+                        selectedDate = it
+                        selectedTime = "" // Reseta o horário selecionado ao mudar de data
+                    }
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "Horários Disponíveis:",
+                    text = "Horários Disponíveis para $selectedDate:",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B)
@@ -97,6 +128,7 @@ fun DoctorProfileScreen(
 
                 TimeGrid(
                     selectedTime = selectedTime,
+                    bookedTimes = bookedTimes,
                     onTimeSelected = { selectedTime = it }
                 )
 
@@ -116,7 +148,7 @@ fun DoctorProfileScreen(
                 
                 Spacer(modifier = Modifier.height(16.dp))
                 
-                // Aviso Google Agenda
+                // Aviso
                 Surface(
                     color = Color(0xFFFFF7ED),
                     shape = RoundedCornerShape(8.dp),
@@ -174,44 +206,45 @@ fun DoctorInfoCard(doctor: Doctor) {
                 color = Color.Gray,
                 lineHeight = 18.sp
             )
-            
-            Spacer(modifier = Modifier.height(12.dp))
-            
-            Text(text = "Competências Secundárias: Traumatologia, Fisiatria", fontSize = 12.sp, color = TealPrimary, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
-fun DateSelector(selectedDate: String, onDateSelected: (String) -> Unit) {
-    val dates = listOf("13/07", "14/07", "15/07", "16/07", "17/07", "18/07")
-    val days = listOf("SEG", "TER", "QUA", "QUI", "SEX", "SÁB")
-
+fun DateSelector(
+    daysList: List<Pair<String, String>>,
+    selectedDate: String,
+    onDateSelected: (String) -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        dates.forEachIndexed { index, date ->
-            val isSelected = selectedDate == date
+        daysList.forEach { (dayName, dateStr) ->
+            val isSelected = selectedDate == dateStr
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (isSelected) TealPrimary else Color.White)
                     .border(1.dp, if (isSelected) TealPrimary else Color.LightGray, RoundedCornerShape(12.dp))
-                    .clickable { onDateSelected(date) }
+                    .clickable { onDateSelected(dateStr) }
                     .padding(vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(text = days[index], fontSize = 10.sp, color = if (isSelected) Color.White else Color.Gray)
-                Text(text = date, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (isSelected) Color.White else Color(0xFF1E293B))
+                Text(text = dayName, fontSize = 10.sp, color = if (isSelected) Color.White else Color.Gray)
+                Text(text = dateStr, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (isSelected) Color.White else Color(0xFF1E293B))
             }
         }
     }
 }
 
 @Composable
-fun TimeGrid(selectedTime: String, onTimeSelected: (String) -> Unit) {
+fun TimeGrid(
+    selectedTime: String,
+    bookedTimes: List<String>,
+    onTimeSelected: (String) -> Unit
+) {
     val times = listOf("08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "13:00", "13:30", "14:00", "14:30")
     
     LazyVerticalGrid(
@@ -221,13 +254,26 @@ fun TimeGrid(selectedTime: String, onTimeSelected: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(times) { time ->
+            val isBooked = bookedTimes.contains(time)
             val isSelected = selectedTime == time
+            
             Surface(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable { onTimeSelected(time) },
-                color = if (isSelected) TealPrimary else Color.White,
-                border = BorderStroke(1.dp, if (isSelected) TealPrimary else Color(0xFFE2E8F0)),
+                    .clickable(enabled = !isBooked) { onTimeSelected(time) },
+                color = when {
+                    isBooked -> Color(0xFFE2E8F0)
+                    isSelected -> TealPrimary
+                    else -> Color.White
+                },
+                border = BorderStroke(
+                    1.dp,
+                    when {
+                        isBooked -> Color(0xFFCBD5E1)
+                        isSelected -> TealPrimary
+                        else -> Color(0xFFE2E8F0)
+                    }
+                ),
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Text(
@@ -236,7 +282,11 @@ fun TimeGrid(selectedTime: String, onTimeSelected: (String) -> Unit) {
                     textAlign = TextAlign.Center,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
-                    color = if (isSelected) Color.White else Color(0xFF1E293B)
+                    color = when {
+                        isBooked -> Color(0xFF94A3B8)
+                        isSelected -> Color.White
+                        else -> Color(0xFF1E293B)
+                    }
                 )
             }
         }
@@ -252,7 +302,7 @@ fun DoctorProfilePreview() {
                 name = "Dr. Roberto Cardoso",
                 mainSpecialty = "Ortopedista de Coluna",
                 crm = "456789/SP",
-                education = "Graduado pela UNICAMP. Residência em Ortopedia e Traumatologia. Fellowship em Cirurgia Minimamente Invasiva de Coluna nos EUA."
+                education = "Graduado pela UNICAMP."
             )
         )
     }

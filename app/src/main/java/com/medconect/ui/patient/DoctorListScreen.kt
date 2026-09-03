@@ -24,6 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medconect.data.model.Doctor
+import com.medconect.data.model.SPECIALTIES_LIST
 import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
 
@@ -42,9 +43,12 @@ fun DoctorListScreen(
 
     val filteredDoctors = doctors.filter { doctor ->
         val matchesQuery = doctor.name.contains(searchQuery, ignoreCase = true) || 
-                            doctor.crm.contains(searchQuery, ignoreCase = true)
+                            doctor.crm.contains(searchQuery, ignoreCase = true) ||
+                            doctor.mainSpecialty.contains(searchQuery, ignoreCase = true)
+        
         val matchesSpecialty = selectedSpecialty == "Todos" || 
                                 doctor.mainSpecialty.equals(selectedSpecialty, ignoreCase = true)
+        
         matchesQuery && matchesSpecialty
     }
 
@@ -76,7 +80,7 @@ fun DoctorListScreen(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("Filtrar por nome ou CRM...", color = Color.Gray) },
+                        placeholder = { Text("Buscar por nome, CRM ou especialidade...", color = Color.Gray, fontSize = 13.sp) },
                         modifier = Modifier.fillMaxWidth(),
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color.Gray) },
                         shape = RoundedCornerShape(12.dp),
@@ -141,7 +145,7 @@ fun DoctorListScreen(
 
 @Composable
 fun SpecialtyFilters(selected: String, onSelect: (String) -> Unit) {
-    val specialties = listOf("Todos", "Clínico Geral", "Ortopedista de Pé", "Ortopedista de Coluna", "Pediatra", "Cardiologista", "Dermatologista")
+    val specialties = listOf("Todos") + SPECIALTIES_LIST.filter { it != "Outras" }
     
     LazyRow(
         modifier = Modifier

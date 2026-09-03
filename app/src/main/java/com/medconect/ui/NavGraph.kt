@@ -31,23 +31,26 @@ sealed class Screen(val route: String) {
     object DoctorList : Screen("doctor_list/{userId}") {
         fun createRoute(userId: String) = "doctor_list/$userId"
     }
+    object DoctorPatientList : Screen("doctor_patient_list/{userId}") {
+        fun createRoute(userId: String) = "doctor_patient_list/$userId"
+    }
     object PatientHistory : Screen("patient_history/{userId}") {
         fun createRoute(userId: String) = "patient_history/$userId"
     }
-    object DoctorProfile : Screen("doctor_profile/{doctorId}") {
-        fun createRoute(doctorId: String) = "doctor_profile/$doctorId"
+    object DoctorProfile : Screen("doctor_profile/{userId}/{doctorId}") {
+        fun createRoute(userId: String, doctorId: String) = "doctor_profile/$userId/$doctorId"
     }
     object PatientRecord : Screen("patient_record/{patientId}") {
         fun createRoute(patientId: String) = "patient_record/$patientId"
     }
-    object PrescriptionForm : Screen("prescription_form/{patientId}") {
-        fun createRoute(patientId: String) = "prescription_form/$patientId"
+    object PrescriptionForm : Screen("prescription_form/{doctorId}/{patientId}") {
+        fun createRoute(doctorId: String, patientId: String) = "prescription_form/$doctorId/$patientId"
     }
     object ChatList : Screen("chat_list/{role}/{userId}") {
         fun createRoute(role: String, userId: String) = "chat_list/$role/$userId"
     }
-    object ChatRoom : Screen("chat_room/{role}/{otherId}") {
-        fun createRoute(role: String, otherId: String) = "chat_room/$role/$otherId"
+    object ChatRoom : Screen("chat_room/{role}/{userId}/{otherId}") {
+        fun createRoute(role: String, userId: String, otherId: String) = "chat_room/$role/$userId/$otherId"
     }
 }
 
@@ -150,7 +153,7 @@ fun NavGraph(navController: NavHostController) {
             )
         }
 
-        // Patient Main Tabs (Bottom Bar Visible)
+        // Patient Main Tabs
         composable(Screen.PatientDashboard.route) { backStackEntry ->
             val userId = backStackEntry.arguments?.getString("userId") ?: ""
             val viewModel: PatientViewModel = hiltViewModel()
@@ -180,10 +183,53 @@ fun NavGraph(navController: NavHostController) {
             DoctorListScreen(
                 doctors = doctors,
                 onNavigateBack = { navController.popBackStack() },
-                onSelectDoctor = { doctorId -> navController.navigate(Screen.DoctorProfile.createRoute(doctorId)) },
+                onSelectDoctor = { doctorId -> navController.navigate(Screen.DoctorProfile.createRoute(userId, doctorId)) },
                 onNavigateToHome = { navController.navigate(Screen.PatientDashboard.createRoute(userId)) },
                 onNavigateToHistory = { navController.navigate(Screen.PatientHistory.createRoute(userId)) },
                 onNavigateToMessages = { navController.navigate(Screen.ChatList.createRoute("Paciente", userId)) }
+            )
+        }
+
+        composable(Screen.DoctorProfile.route) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getString("userId") ?: ""
+            val doctorId = backStackEntry.arguments?.getString("doctorId") ?: ""
+            val viewModel: PatientViewModel = hiltViewModel()
+            
+            var doctorState by remember { mutableStateOf<Doctor?>(null) }
+            var existingAppts by remember { mutableStateOf<List<Appointment>>(emptyList()) }
+            val patientState by viewModel.patient.collectAsState()
+
+            LaunchedEffect(doctorId) {
+                viewModel.loadPatientData(userId)
+                doctorState = viewModel.getDoctorById(doctorId)
+                viewModel.getDoctorAppointments(doctorId).collect {
+                    existingAppts = it
+                }
+            }
+
+            val doctor = doctorState ?: Doctor(id = doctorId, name = "Carregando médico...", mainSpecialty = "")
+            val currentPatient = patientState ?: Patient(id = userId, name = "Paciente")
+
+            DoctorProfileScreen(
+                doctor = doctor,
+                existingAppointments = existingAppts,
+                onNavigateBack = { navController.popBackStack() },
+                onConfirmAppointment = { date, time ->
+                    val appt = Appointment(
+                        patientId = currentPatient.id,
+                        patientName = currentPatient.name,
+                        doctorId = doctor.id,
+                        doctorName = doctor.name,
+                        doctorSpecialty = doctor.mainSpecialty,
+                        date = date,
+                        time = time,
+                        status = AppointmentStatus.PENDING
+                    )
+                    viewModel.bookAppointment(appt)
+                    navController.navigate(Screen.PatientDashboard.createRoute(userId)) {
+                        popUpTo(Screen.PatientDashboard.createRoute(userId)) { inclusive = true }
+                    }
+                }
             )
         }
 
@@ -201,7 +247,7 @@ fun NavGraph(navController: NavHostController) {
             )
         }
 
-        // Doctor Main Tabs (Bottom Bar Visible)
+        // Doctor Main Tabs
         composable(Screen.DoctorDashboard.route) { backStackEntry ->
             val userId = backStackEntry.arguments?.getString("userId") ?: ""
             val viewModel: DoctorViewModel = hiltViewModel()
@@ -225,70 +271,187 @@ fun NavGraph(navController: NavHostController) {
                 onLogout = { navController.navigate(Screen.Splash.route) { popUpTo(0) { inclusive = true } } },
                 onLinkCalendar = { launcher.launch(viewModel.getCalendarSignInIntent()) },
                 onNavigateToAgenda = { },
-                onNavigateToPatients = { navController.navigate(Screen.PatientRecord.createRoute("pat-1")) },
+                onNavigateToPatients = { navController.navigate(Screen.DoctorPatientList.createRoute(userId)) },
                 onNavigateToChats = { navController.navigate(Screen.ChatList.createRoute("Médico", userId)) },
                 onNavigateToConfig = { launcher.launch(viewModel.getCalendarSignInIntent()) },
-                onOpenPatientRecord = { id -> navController.navigate(Screen.PatientRecord.createRoute(id)) }
+                onOpenPatientRecord = { id -> navController.navigate(Screen.PatientRecord.createRoute(id)) },
+                onOpenChat = { patientId -> navController.navigate(Screen.ChatRoom.createRoute("Médico", userId, patientId)) }
+            )
+        }
+
+        composable(Screen.DoctorPatientList.route) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getString("userId") ?: ""
+            val viewModel: DoctorViewModel = hiltViewModel()
+            LaunchedEffect(userId) { viewModel.loadDoctorPatients(userId) }
+            val patients by viewModel.patients.collectAsState()
+
+            DoctorPatientListScreen(
+                patients = patients,
+                onNavigateBack = { navController.popBackStack() },
+                onSelectPatient = { patientId -> navController.navigate(Screen.PatientRecord.createRoute(patientId)) },
+                onNavigateToAgenda = { navController.navigate(Screen.DoctorDashboard.createRoute(userId)) },
+                onNavigateToChats = { navController.navigate(Screen.ChatList.createRoute("Médico", userId)) }
             )
         }
 
         composable(Screen.ChatList.route) { backStackEntry ->
             val role = backStackEntry.arguments?.getString("role") ?: "Paciente"
             val userId = backStackEntry.arguments?.getString("userId") ?: ""
+            
+            val patientViewModel: PatientViewModel = hiltViewModel()
+            val doctorViewModel: DoctorViewModel = hiltViewModel()
+
+            val patientAppts by patientViewModel.appointments.collectAsState()
+            val doctorAppts by doctorViewModel.appointments.collectAsState()
+
+            LaunchedEffect(userId, role) {
+                if (role == "Paciente") {
+                    patientViewModel.loadPatientData(userId)
+                } else {
+                    doctorViewModel.loadDoctorData(userId)
+                }
+            }
+
+            val activeAppts = if (role == "Paciente") patientAppts else doctorAppts
+
+            // Mapeia agendamentos reais em conexões de chat
+            val chats = activeAppts.distinctBy { if (role == "Paciente") it.doctorId else it.patientId }
+                .map { appt ->
+                    ChatConnection(
+                        patientId = appt.patientId,
+                        patientName = appt.patientName,
+                        doctorId = appt.doctorId,
+                        doctorName = appt.doctorName,
+                        lastMessageText = "Consulta agendada para ${appt.date} às ${appt.time}",
+                        lastMessageTime = appt.date
+                    )
+                }
+
             ChatListScreen(
                 role = role,
-                chats = emptyList(),
+                chats = chats,
                 onNavigateBack = { navController.popBackStack() },
-                onSelectChat = { id -> navController.navigate(Screen.ChatRoom.createRoute(role, id)) },
+                onSelectChat = { otherId -> navController.navigate(Screen.ChatRoom.createRoute(role, userId, otherId)) },
                 onNavigateToHome = { if (role == "Paciente") navController.navigate(Screen.PatientDashboard.createRoute(userId)) },
                 onNavigateToSearchDoctors = { if (role == "Paciente") navController.navigate(Screen.DoctorList.createRoute(userId)) },
                 onNavigateToHistory = { if (role == "Paciente") navController.navigate(Screen.PatientHistory.createRoute(userId)) },
                 onNavigateToAgenda = { if (role == "Médico") navController.navigate(Screen.DoctorDashboard.createRoute(userId)) },
-                onNavigateToPatients = { if (role == "Médico") navController.navigate(Screen.PatientRecord.createRoute("pat-1")) }
+                onNavigateToPatients = { if (role == "Médico") navController.navigate(Screen.DoctorPatientList.createRoute(userId)) }
             )
         }
 
         // Subpages (Bottom Bar Hidden)
-        composable(Screen.DoctorProfile.route) { backStackEntry ->
-            val doctorId = backStackEntry.arguments?.getString("doctorId") ?: ""
-            DoctorProfileScreen(
-                doctor = Doctor(id = doctorId, name = "Dr. Roberto Cardoso", mainSpecialty = "Ortopedista", crm = "456789/SP"),
+        composable(Screen.ChatRoom.route) { backStackEntry ->
+            val role = backStackEntry.arguments?.getString("role") ?: "Paciente"
+            val userId = backStackEntry.arguments?.getString("userId") ?: ""
+            val otherId = backStackEntry.arguments?.getString("otherId") ?: ""
+            
+            val chatViewModel: ChatViewModel = hiltViewModel()
+            val patientViewModel: PatientViewModel = hiltViewModel()
+
+            val patientId = if (role == "Paciente") userId else otherId
+            val doctorId = if (role == "Paciente") otherId else userId
+            val chatId = "${patientId}_${doctorId}"
+
+            var otherName by remember { mutableStateOf("Carregando...") }
+            var otherSub by remember { mutableStateOf("") }
+
+            LaunchedEffect(chatId) {
+                chatViewModel.loadMessages(chatId)
+                if (role == "Paciente") {
+                    val doc = patientViewModel.getDoctorById(doctorId)
+                    if (doc != null) {
+                        otherName = doc.name
+                        otherSub = doc.mainSpecialty
+                    }
+                } else {
+                    val pat = patientViewModel.getPatientById(patientId)
+                    if (pat != null) {
+                        otherName = pat.name
+                        otherSub = "CPF: ${pat.cpf}"
+                    }
+                }
+            }
+
+            val messages by chatViewModel.messages.collectAsState()
+
+            ChatRoomScreen(
+                role = role,
+                otherPartyName = otherName,
+                otherPartySub = otherSub,
+                messages = messages,
                 onNavigateBack = { navController.popBackStack() },
-                onConfirmAppointment = { _, _ -> navController.popBackStack() }
+                onSendMessage = { text -> 
+                    chatViewModel.sendMessage(
+                        chatId = chatId,
+                        text = text,
+                        senderId = userId,
+                        senderType = if (role == "Paciente") "patient" else "doctor",
+                        recipientId = otherId
+                    )
+                },
+                onViewRecord = { if (role == "Médico") navController.navigate(Screen.PatientRecord.createRoute(otherId)) }
             )
         }
 
         composable(Screen.PatientRecord.route) { backStackEntry ->
             val patientId = backStackEntry.arguments?.getString("patientId") ?: ""
+            val viewModel: PatientViewModel = hiltViewModel()
+            LaunchedEffect(patientId) { 
+                viewModel.loadPatientData(patientId)
+                viewModel.loadHistory(patientId)
+            }
+            val patient by viewModel.patient.collectAsState()
+            val history by viewModel.history.collectAsState()
+
+            val displayPatient = patient ?: Patient(id = patientId, name = "Paciente", cpf = "000.000.000-00", age = 30)
+
             DoctorPatientRecordScreen(
-                patient = Patient(id = patientId, name = "Mariana Costa", age = 30, height = 165, weight = 59.0, cpf = "456.789.012-32"),
+                patient = displayPatient,
+                history = history,
                 onClose = { navController.popBackStack() },
-                onNewPrescription = { navController.navigate(Screen.PrescriptionForm.createRoute(patientId)) },
-                onOpenChat = { navController.navigate(Screen.ChatRoom.createRoute("Médico", patientId)) }
+                onNewPrescription = { navController.navigate(Screen.PrescriptionForm.createRoute("doc_id", patientId)) },
+                onOpenChat = { navController.navigate(Screen.ChatRoom.createRoute("Médico", "doc_id", patientId)) }
             )
         }
 
         composable(Screen.PrescriptionForm.route) { backStackEntry ->
+            val doctorId = backStackEntry.arguments?.getString("doctorId") ?: ""
             val patientId = backStackEntry.arguments?.getString("patientId") ?: ""
-            PrescriptionFormScreen(
-                patient = Patient(id = patientId, name = "Mariana Costa", age = 30, height = 165, weight = 59.0, cpf = "456.789.012-32"),
-                onClose = { navController.popBackStack() },
-                onFinishConsultation = { _, _ -> navController.popBackStack() }
-            )
-        }
+            val viewModel: PatientViewModel = hiltViewModel()
+            
+            var patientState by remember { mutableStateOf<Patient?>(null) }
+            var doctorState by remember { mutableStateOf<Doctor?>(null) }
 
-        composable(Screen.ChatRoom.route) { backStackEntry ->
-            val role = backStackEntry.arguments?.getString("role") ?: "Paciente"
-            val otherId = backStackEntry.arguments?.getString("otherId") ?: ""
-            val viewModel: ChatViewModel = hiltViewModel()
-            val messages by viewModel.messages.collectAsState()
-            ChatRoomScreen(
-                role = role,
-                otherPartyName = if (role == "Paciente") "Dr. Alan Medina" else "Paciente",
-                messages = messages,
-                onNavigateBack = { navController.popBackStack() },
-                onSendMessage = { text -> viewModel.sendMessage("chat_id", text, "sender", role, "recipient") },
-                onViewRecord = { if (role == "Médico") navController.navigate(Screen.PatientRecord.createRoute(otherId)) }
+            LaunchedEffect(patientId, doctorId) {
+                patientState = viewModel.getPatientById(patientId)
+                doctorState = viewModel.getDoctorById(doctorId)
+            }
+
+            val displayPatient = patientState ?: Patient(id = patientId, name = "Paciente", cpf = "000.000.000-00", age = 30)
+            val displayDoctor = doctorState ?: Doctor(id = doctorId, name = "Dr. MedConect", mainSpecialty = "Clínico Geral")
+
+            val todayDate = remember {
+                val sdf = java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault())
+                sdf.format(java.util.Date())
+            }
+
+            PrescriptionFormScreen(
+                patient = displayPatient,
+                onClose = { navController.popBackStack() },
+                onFinishConsultation = { text, exams ->
+                    val record = ClinicalRecord(
+                        patientId = displayPatient.id,
+                        doctorId = displayDoctor.id,
+                        doctorName = displayDoctor.name,
+                        doctorSpecialty = displayDoctor.mainSpecialty,
+                        date = todayDate,
+                        prescriptionText = text,
+                        examsOrdered = exams
+                    )
+                    viewModel.saveClinicalRecord(record)
+                    navController.popBackStack()
+                }
             )
         }
     }

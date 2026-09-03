@@ -45,7 +45,7 @@ fun PrescriptionFormScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("TELA M5 | ATENDIMENTO ATIVO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.LightGray)
+                        Text("ATENDIMENTO ATIVO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.LightGray)
                         Text("Prescrever para ${patient.name}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 },
@@ -75,7 +75,7 @@ fun PrescriptionFormScreen(
                 ) {
                     Icon(Icons.Default.CheckCircle, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Finalizar Atendimento", fontWeight = FontWeight.Bold)
+                    Text("Finalizar Atendimento e Emitir Receita", fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -159,20 +159,6 @@ fun PrescriptionFormScreen(
                         )
                         Text(text = exam, fontSize = 14.sp, color = Color(0xFF64748B))
                     }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-                
-                // Opção de Anexo (Placeholder visual conforme requisito)
-                OutlinedButton(
-                    onClick = { /* TODO: Pick File */ },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TealPrimary)
-                ) {
-                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Anexar Documento ou Imagem (PDF/PNG)")
                 }
                 
                 Spacer(modifier = Modifier.height(32.dp))

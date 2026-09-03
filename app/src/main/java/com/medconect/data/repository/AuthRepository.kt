@@ -5,6 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.medconect.data.model.Doctor
 import com.medconect.data.model.Patient
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -41,16 +42,18 @@ class AuthRepository @Inject constructor(
             val uid = result.user?.uid ?: return Result.failure(Exception("Não foi possível obter o ID do usuário gerado."))
             val finalPatient = patient.copy(id = uid)
             
-            // Salva os dados no Firestore com limite de tempo de 5s para evitar travamento
+            // Salva no Firestore com limite de 6s para a confirmação do servidor.
+            // Mesmo se o servidor demorar, o Firestore salva em cache local e sincroniza no segundo plano!
             try {
-                kotlinx.coroutines.withTimeout(5000) {
+                withTimeout(6000) {
                     firestore.collection("patients").document(uid).set(finalPatient).await()
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("AuthRepository", "Aguardando confirmação do Firestore em segundo plano...", e)
             }
             Result.success(Unit)
         } catch (e: Exception) {
+            android.util.Log.e("AuthRepository", "Erro no cadastro de paciente", e)
             Result.failure(e)
         }
     }
@@ -61,15 +64,17 @@ class AuthRepository @Inject constructor(
             val uid = result.user?.uid ?: return Result.failure(Exception("Não foi possível obter o ID do usuário gerado."))
             val finalDoctor = doctor.copy(id = uid)
             
+            // Salva no Firestore com limite de 6s para a confirmação do servidor.
             try {
-                kotlinx.coroutines.withTimeout(5000) {
+                withTimeout(6000) {
                     firestore.collection("doctors").document(uid).set(finalDoctor).await()
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("AuthRepository", "Aguardando confirmação do Firestore em segundo plano...", e)
             }
             Result.success(Unit)
         } catch (e: Exception) {
+            android.util.Log.e("AuthRepository", "Erro no cadastro de médico", e)
             Result.failure(e)
         }
     }

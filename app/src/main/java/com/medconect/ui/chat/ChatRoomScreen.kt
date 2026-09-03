@@ -23,11 +23,15 @@ import androidx.compose.ui.unit.sp
 import com.medconect.data.model.Message
 import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatRoomScreen(
-    otherPartyName: String = "Dr. Alan Medina Wehbe",
+    otherPartyName: String = "Dr. Alan Medina",
+    otherPartySub: String = "Especialista",
     role: String = "Paciente",
     messages: List<Message> = emptyList(),
     onNavigateBack: () -> Unit = {},
@@ -53,7 +57,9 @@ fun ChatRoomScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(otherPartyName, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            Text(if (role == "Paciente") "Ortopedista de Pé" else "CPF: 123.456.789-09", fontSize = 11.sp)
+                            if (otherPartySub.isNotBlank()) {
+                                Text(otherPartySub, fontSize = 11.sp, color = Color.White.copy(alpha = 0.8f))
+                            }
                         }
                     }
                 },
@@ -136,6 +142,11 @@ fun ChatRoomScreen(
 
 @Composable
 fun ChatBubble(message: Message, isMine: Boolean) {
+    val formattedTime = remember(message.timestamp) {
+        val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
+        sdf.format(Date(message.timestamp))
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = if (isMine) Alignment.End else Alignment.Start
@@ -158,7 +169,7 @@ fun ChatBubble(message: Message, isMine: Boolean) {
             )
         }
         Text(
-            text = "11:10", // Simulando horário
+            text = formattedTime,
             fontSize = 10.sp,
             color = Color.Gray,
             modifier = Modifier.padding(top = 4.dp)

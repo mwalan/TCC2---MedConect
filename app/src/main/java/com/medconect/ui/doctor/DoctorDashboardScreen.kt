@@ -41,7 +41,8 @@ fun DoctorDashboardScreen(
     onNavigateToPatients: () -> Unit = {},
     onNavigateToChats: () -> Unit = {},
     onNavigateToConfig: () -> Unit = {},
-    onOpenPatientRecord: (String) -> Unit = {}
+    onOpenPatientRecord: (String) -> Unit = {},
+    onOpenChat: (String) -> Unit = {}
 ) {
     Scaffold(
         bottomBar = { 
@@ -112,7 +113,11 @@ fun DoctorDashboardScreen(
             }
 
             items(appointments) { appointment ->
-                DoctorAppointmentRow(appointment, onOpenRecord = { onOpenPatientRecord(appointment.patientId) })
+                DoctorAppointmentRow(
+                    appointment = appointment,
+                    onOpenRecord = { onOpenPatientRecord(appointment.patientId) },
+                    onOpenChat = { onOpenChat(appointment.patientId) }
+                )
             }
         }
     }
@@ -227,7 +232,11 @@ fun DoctorFilterItem(label: String, icon: ImageVector, isSelected: Boolean = fal
 }
 
 @Composable
-fun DoctorAppointmentRow(appointment: Appointment, onOpenRecord: () -> Unit = {}) {
+fun DoctorAppointmentRow(
+    appointment: Appointment,
+    onOpenRecord: () -> Unit = {},
+    onOpenChat: () -> Unit = {}
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -281,11 +290,13 @@ fun DoctorAppointmentRow(appointment: Appointment, onOpenRecord: () -> Unit = {}
             Spacer(modifier = Modifier.height(12.dp))
             
             Row(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "Abrir Chat", color = Color(0xFF6366F1), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { })
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(text = "Confirmar", color = Color(0xFF6366F1), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { })
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(text = "Cancelar", color = Color(0xFFEF4444), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { })
+                Text(
+                    text = "Abrir Chat",
+                    color = Color(0xFF6366F1),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { onOpenChat() }
+                )
             }
         }
     }
