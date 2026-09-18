@@ -59,9 +59,24 @@ class DoctorViewModel @Inject constructor(
         }
     }
 
+    fun updateAvailableHours(doctorId: String, hours: List<String>) {
+        viewModelScope.launch {
+            val success = repository.updateDoctorAvailableHours(doctorId, hours)
+            if (success) {
+                _doctor.value = _doctor.value?.copy(availableHours = hours)
+            }
+        }
+    }
+
     fun saveRecord(record: ClinicalRecord) {
         viewModelScope.launch {
             repository.saveClinicalRecord(record)
+        }
+    }
+
+    fun updateAppointmentStatus(appointmentId: String, status: com.medconect.data.model.AppointmentStatus) {
+        viewModelScope.launch {
+            repository.updateAppointmentStatus(appointmentId, status)
         }
     }
 }

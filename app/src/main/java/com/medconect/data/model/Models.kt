@@ -2,6 +2,13 @@ package com.medconect.data.model
 
 import java.util.Date
 
+val DEFAULT_AVAILABLE_HOURS = listOf(
+    "08:00", "08:30", "09:00", "09:30",
+    "10:00", "10:30", "11:00", "11:30",
+    "13:00", "13:30", "14:00", "14:30",
+    "15:00", "15:30", "16:00", "16:30"
+)
+
 data class Doctor(
     val id: String = "",
     val name: String = "",
@@ -13,6 +20,7 @@ data class Doctor(
     val photoUrl: String = "",
     val isGoogleCalendarConnected: Boolean = false,
     val googleCalendarEmail: String? = null,
+    val availableHours: List<String> = DEFAULT_AVAILABLE_HOURS,
     val rating: Double = 5.0
 )
 
@@ -84,6 +92,7 @@ data class ChatConnection(
     val doctorPhoto: String = "",
     val lastMessageText: String = "",
     val lastMessageTime: String = "",
+    val hasUnread: Boolean = false,
     val unreadCountPatient: Int = 0,
     val unreadCountDoctor: Int = 0
 )

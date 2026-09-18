@@ -1,27 +1,29 @@
 package com.medconect.ui.doctor
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medconect.data.model.ClinicalRecord
 import com.medconect.data.model.Patient
+import com.medconect.ui.components.PrescriptionDetailDialog
 import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
 
@@ -34,6 +36,20 @@ fun DoctorPatientRecordScreen(
     onNewPrescription: () -> Unit = {},
     onOpenChat: () -> Unit = {}
 ) {
+    var selectedRecordForDialog by remember { mutableStateOf<ClinicalRecord?>(null) }
+
+    // Agrupa por consulta (Data da consulta)
+    val groupedConsultations = remember(history) {
+        history.groupBy { it.date }
+    }
+
+    if (selectedRecordForDialog != null) {
+        PrescriptionDetailDialog(
+            record = selectedRecordForDialog!!,
+            onDismiss = { selectedRecordForDialog = null }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -93,7 +109,7 @@ fun DoctorPatientRecordScreen(
             // Histórico de Condutas
             item {
                 Text(
-                    text = "HISTÓRICO DE CONDUTAS EMITIDAS POR VOCÊ",
+                    text = "HISTÓRICO DE CONDUTAS E RECEITAS EMITIDAS",
                     modifier = Modifier.padding(16.dp),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -116,8 +132,44 @@ fun DoctorPatientRecordScreen(
                     }
                 }
             } else {
-                items(history) { record ->
-                    DoctorRecordCard(record)
+                groupedConsultations.forEach { (date, recordsInDate) ->
+                    item {
+                        Surface(
+                            color = Color(0xFF1E293B),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.DateRange, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "CONSULTA — $date",
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = "${recordsInDate.size} ${if (recordsInDate.size > 1) "receitas" else "receita"}",
+                                    color = Color.White.copy(alpha = 0.8f),
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+
+                    itemsIndexed(recordsInDate) { index, record ->
+                        DoctorRecordCardItem(
+                            recipeIndex = index + 1,
+                            record = record,
+                            onViewDetail = { selectedRecordForDialog = record }
+                        )
+                    }
                 }
             }
             
@@ -170,20 +222,76 @@ fun PatientMiniDataCard(patient: Patient) {
 }
 
 @Composable
-fun DoctorRecordCard(record: ClinicalRecord) {
+fun DoctorRecordCardItem(
+    recipeIndex: Int,
+    record: ClinicalRecord,
+    onViewDetail: () -> Unit
+) {
     Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clickable { onViewDetail() },
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = record.date, fontSize = 12.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = record.prescriptionText, fontSize = 14.sp, color = Color(0xFF1E293B))
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    color = Color(0xFFEEF2FF),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        text = "Receita $recipeIndex",
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF6366F1)
+                    )
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                Button(
+                    onClick = onViewDetail,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1)),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        text = "Ver Receita $recipeIndex",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = Color(0xFFF1F5F9))
+
+            Text(
+                text = "PRÉVIA DA RECEITA:",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF64748B)
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = record.prescriptionText,
+                fontSize = 13.sp,
+                color = Color(0xFF1E293B),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = 18.sp
+            )
+
             if (record.examsOrdered.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(text = "Exames Solicitados:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TealPrimary)
-                Text(text = record.examsOrdered.joinToString(", "), fontSize = 12.sp, color = Color.Gray)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Exames Solicitados: ${record.examsOrdered.joinToString(", ")}",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TealPrimary
+                )
             }
         }
     }
@@ -198,6 +306,7 @@ fun DoctorPatientRecordPreview() {
             history = listOf(
                 ClinicalRecord(
                     date = "18/06/2026",
+                    doctorName = "Dr. Roberto Cardoso",
                     prescriptionText = "1. Ibuprofeno 600mg - 1 comprimido a cada 8 horas...\n2. Compressas de gelo no local...",
                     examsOrdered = listOf("Raio-X", "Ressonância")
                 )

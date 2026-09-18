@@ -167,6 +167,8 @@ fun NavGraph(navController: NavHostController) {
                 patient = displayPatient,
                 appointments = appts,
                 selectedTab = "Início",
+                onConfirmPresence = { id -> viewModel.updateAppointmentStatus(id, AppointmentStatus.CONFIRMED) },
+                onCancelAppointment = { id -> viewModel.updateAppointmentStatus(id, AppointmentStatus.CANCELLED) },
                 onNavigateToSearchDoctors = { navController.navigate(Screen.DoctorList.createRoute(userId)) },
                 onNavigateToHistory = { navController.navigate(Screen.PatientHistory.createRoute(userId)) },
                 onNavigateToMessages = { navController.navigate(Screen.ChatList.createRoute("Paciente", userId)) },
@@ -270,12 +272,16 @@ fun NavGraph(navController: NavHostController) {
                 selectedTab = "Agenda",
                 onLogout = { navController.navigate(Screen.Splash.route) { popUpTo(0) { inclusive = true } } },
                 onLinkCalendar = { launcher.launch(viewModel.getCalendarSignInIntent()) },
+                onSaveAvailableHours = { hours -> viewModel.updateAvailableHours(userId, hours) },
                 onNavigateToAgenda = { },
                 onNavigateToPatients = { navController.navigate(Screen.DoctorPatientList.createRoute(userId)) },
                 onNavigateToChats = { navController.navigate(Screen.ChatList.createRoute("Médico", userId)) },
                 onNavigateToConfig = { launcher.launch(viewModel.getCalendarSignInIntent()) },
                 onOpenPatientRecord = { id -> navController.navigate(Screen.PatientRecord.createRoute(id)) },
-                onOpenChat = { patientId -> navController.navigate(Screen.ChatRoom.createRoute("Médico", userId, patientId)) }
+                onOpenChat = { patientId -> navController.navigate(Screen.ChatRoom.createRoute("Médico", userId, patientId)) },
+                onConfirmAppointment = { id -> viewModel.updateAppointmentStatus(id, AppointmentStatus.CONFIRMED) },
+                onCompleteAppointment = { id -> viewModel.updateAppointmentStatus(id, AppointmentStatus.COMPLETED) },
+                onCancelAppointment = { id -> viewModel.updateAppointmentStatus(id, AppointmentStatus.CANCELLED) }
             )
         }
 
@@ -358,6 +364,7 @@ fun NavGraph(navController: NavHostController) {
 
             LaunchedEffect(chatId) {
                 chatViewModel.loadMessages(chatId)
+                chatViewModel.markMessagesAsRead(chatId, userId)
                 if (role == "Paciente") {
                     val doc = patientViewModel.getDoctorById(doctorId)
                     if (doc != null) {

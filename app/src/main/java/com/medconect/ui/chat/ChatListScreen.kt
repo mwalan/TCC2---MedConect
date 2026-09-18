@@ -39,6 +39,11 @@ fun ChatListScreen(
     onNavigateToAgenda: () -> Unit = {},
     onNavigateToPatients: () -> Unit = {}
 ) {
+    val hasUnreadOverall = chats.any { 
+        if (role == "Paciente") it.unreadCountPatient > 0 || it.hasUnread 
+        else it.unreadCountDoctor > 0 || it.hasUnread 
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -59,6 +64,7 @@ fun ChatListScreen(
             if (role == "Paciente") {
                 PatientBottomNavigation(
                     selectedTab = "Mensagens",
+                    hasUnreadMessages = hasUnreadOverall,
                     onNavigateToHome = onNavigateToHome,
                     onNavigateToSearchDoctors = onNavigateToSearchDoctors,
                     onNavigateToHistory = onNavigateToHistory,
@@ -67,6 +73,7 @@ fun ChatListScreen(
             } else {
                 DoctorBottomNavigation(
                     selectedTab = "Chats",
+                    hasUnreadMessages = hasUnreadOverall,
                     onNavigateToAgenda = onNavigateToAgenda,
                     onNavigateToPatients = onNavigateToPatients,
                     onNavigateToChats = { }
@@ -90,6 +97,9 @@ fun ChatListScreen(
 
 @Composable
 fun ChatListItem(chat: ChatConnection, role: String, onClick: () -> Unit) {
+    val unreadCount = if (role == "Paciente") chat.unreadCountPatient else chat.unreadCountDoctor
+    val isUnread = unreadCount > 0 || chat.hasUnread
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -97,15 +107,27 @@ fun ChatListItem(chat: ChatConnection, role: String, onClick: () -> Unit) {
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Avatar
-        Box(
-            modifier = Modifier
-                .size(50.dp)
-                .clip(CircleShape)
-                .background(Color(0xFFF1F5F9)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Default.Person, contentDescription = null, tint = TealPrimary)
+        // Avatar com Bolinha Vermelha se houver mensagem não lida
+        Box {
+            Box(
+                modifier = Modifier
+                    .size(50.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFF1F5F9)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Person, contentDescription = null, tint = TealPrimary)
+            }
+
+            if (isUnread) {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFEF4444))
+                        .align(Alignment.TopEnd)
+                )
+            }
         }
         
         Spacer(modifier = Modifier.width(12.dp))
@@ -114,7 +136,7 @@ fun ChatListItem(chat: ChatConnection, role: String, onClick: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = if (role == "Paciente") chat.doctorName else chat.patientName,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Medium,
                     fontSize = 16.sp,
                     color = Color(0xFF1E293B),
                     modifier = Modifier.weight(1f)
@@ -122,31 +144,33 @@ fun ChatListItem(chat: ChatConnection, role: String, onClick: () -> Unit) {
                 Text(
                     text = chat.lastMessageTime,
                     fontSize = 11.sp,
-                    color = Color.Gray
+                    color = if (isUnread) Color(0xFFEF4444) else Color.Gray,
+                    fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Normal
                 )
             }
             
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = 2.dp)
+            ) {
                 Text(
                     text = chat.lastMessageText,
                     fontSize = 13.sp,
-                    color = Color.Gray,
+                    color = if (isUnread) Color(0xFF1E293B) else Color.Gray,
+                    fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
                 
-                val unreadCount = if (role == "Paciente") chat.unreadCountPatient else chat.unreadCountDoctor
-                if (unreadCount > 0) {
-                    Surface(
-                        color = Color.Red,
-                        shape = CircleShape,
-                        modifier = Modifier.size(18.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(text = unreadCount.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
+                if (isUnread) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFEF4444))
+                    )
                 }
             }
             
@@ -173,7 +197,8 @@ fun ChatListPreview() {
                     doctorName = "Dr. Alan Medina Wehbe",
                     lastMessageText = "Olá Carlos! Sim, por favor, se você puder...",
                     lastMessageTime = "11:02",
-                    unreadCountPatient = 1
+                    unreadCountPatient = 1,
+                    hasUnread = true
                 ),
                 ChatConnection(
                     doctorName = "Dra. Luiza Souza Silva",

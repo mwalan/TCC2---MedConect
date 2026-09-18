@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -15,10 +15,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medconect.data.model.ClinicalRecord
+import com.medconect.ui.components.PrescriptionDetailDialog
 import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
 
@@ -32,12 +34,26 @@ fun PatientHistoryScreen(
     onNavigateToMessages: () -> Unit = {}
 ) {
     var searchQuery by remember { mutableStateOf("") }
+    var selectedRecordForDialog by remember { mutableStateOf<ClinicalRecord?>(null) }
 
     val filteredRecords = records.filter { record ->
         record.doctorName.contains(searchQuery, ignoreCase = true) ||
         record.doctorSpecialty.contains(searchQuery, ignoreCase = true) ||
         record.date.contains(searchQuery, ignoreCase = true) ||
         record.prescriptionText.contains(searchQuery, ignoreCase = true)
+    }
+
+    // Agrupa por Consulta (Médico + Data)
+    val groupedConsultations = remember(filteredRecords) {
+        filteredRecords.groupBy { "${it.doctorName} • ${it.date}" }
+    }
+
+    // Modal para visualizar receita completa em texto
+    if (selectedRecordForDialog != null) {
+        PrescriptionDetailDialog(
+            record = selectedRecordForDialog!!,
+            onDismiss = { selectedRecordForDialog = null }
+        )
     }
 
     Scaffold(
@@ -89,7 +105,7 @@ fun PatientHistoryScreen(
                 )
             )
 
-            // Lista de Registros
+            // Lista Agrupada por Consulta
             if (filteredRecords.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize().padding(32.dp),
@@ -107,8 +123,24 @@ fun PatientHistoryScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(filteredRecords) { record ->
-                        HistoryCard(record)
+                    groupedConsultations.forEach { (_, recordsInGroup) ->
+                        val firstRecord = recordsInGroup.first()
+                        item {
+                            ConsultationCardHeader(
+                                doctorName = firstRecord.doctorName,
+                                doctorSpecialty = firstRecord.doctorSpecialty,
+                                date = firstRecord.date,
+                                count = recordsInGroup.size
+                            )
+                        }
+
+                        itemsIndexed(recordsInGroup) { index, record ->
+                            PrescriptionCardItem(
+                                recipeIndex = index + 1,
+                                record = record,
+                                onViewDetail = { selectedRecordForDialog = record }
+                            )
+                        }
                     }
                 }
             }
@@ -117,64 +149,110 @@ fun PatientHistoryScreen(
 }
 
 @Composable
-fun HistoryCard(record: ClinicalRecord) {
+fun ConsultationCardHeader(
+    doctorName: String,
+    doctorSpecialty: String,
+    date: String,
+    count: Int
+) {
+    Surface(
+        color = TealPrimary,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.DateRange, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = "CONSULTA em $date", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(text = "$doctorName ($doctorSpecialty)", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+            Surface(
+                color = Color.White.copy(alpha = 0.2f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    text = "$count ${if (count > 1) "receitas" else "receita"}",
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun PrescriptionCardItem(
+    recipeIndex: Int,
+    record: ClinicalRecord,
+    onViewDetail: () -> Unit
+) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onViewDetail() },
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = record.date, fontSize = 12.sp, color = Color.Gray)
-                    Text(text = record.doctorName, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF1E293B))
-                    Text(text = record.doctorSpecialty, fontSize = 13.sp, color = TealPrimary)
-                }
-                
                 Surface(
                     color = Color(0xFFE0F2F1),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
-                        text = "Receita Emitida",
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        text = "Receita $recipeIndex",
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                         fontSize = 11.sp,
-                        color = TealPrimary,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = TealPrimary
                     )
                 }
+                
+                Spacer(modifier = Modifier.weight(1f))
+
+                Button(
+                    onClick = onViewDetail,
+                    colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(text = "Ver Receita $recipeIndex", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
             }
-            
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFF1F5F9))
-            
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             if (record.prescriptionText.isNotBlank()) {
                 Text(
-                    text = "Prescrição / Condutas:",
-                    fontSize = 12.sp,
+                    text = "PRÉVIA:",
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E293B)
+                    color = Color(0xFF64748B)
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = record.prescriptionText,
                     fontSize = 13.sp,
-                    color = Color(0xFF475569)
+                    color = Color(0xFF334155),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    lineHeight = 18.sp
                 )
             }
 
             if (record.examsOrdered.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Exames Solicitados:",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
+                    text = "Exames Solicitados: ${record.examsOrdered.joinToString(", ")}",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
                     color = TealPrimary
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = record.examsOrdered.joinToString(", "),
-                    fontSize = 13.sp,
-                    color = Color(0xFF475569)
                 )
             }
         }
@@ -192,16 +270,8 @@ fun PatientHistoryPreview() {
                     date = "15/06/2026",
                     doctorName = "Dra. Luiza Souza Silva",
                     doctorSpecialty = "Pediatra",
-                    prescriptionText = "1. Ibuprofeno 600mg - 1 comprimido a cada 8 horas.",
+                    prescriptionText = "1. Ibuprofeno 600mg - 1 comprimido a cada 8 horas se houver febre.\n2. Inalação com soro fisiológico de 12 em 12 horas.",
                     examsOrdered = listOf("Hemograma", "Urina")
-                ),
-                ClinicalRecord(
-                    id = "2",
-                    date = "10/05/2026",
-                    doctorName = "Dr. Alan Medina Wehbe",
-                    doctorSpecialty = "Ortopedista",
-                    prescriptionText = "1. Dipirona 500mg - 1 comprimido a cada 6 horas se houver dor.",
-                    examsOrdered = listOf("Raio-X")
                 )
             )
         )

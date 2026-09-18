@@ -209,6 +209,21 @@ class FirestoreRepository @Inject constructor(
         }
     }
 
+    suspend fun markMessagesAsRead(chatId: String, currentUserId: String) {
+        try {
+            val snapshot = firestore.collection("chats").document(chatId).collection("messages")
+                .whereNotEqualTo("senderId", currentUserId)
+                .whereEqualTo("read", false)
+                .get()
+                .await()
+            for (doc in snapshot.documents) {
+                doc.reference.update("read", true).await()
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     suspend fun updateDoctorCalendarStatus(doctorId: String, isConnected: Boolean, email: String?): Boolean {
         return try {
             firestore.collection("doctors").document(doctorId)
@@ -218,6 +233,17 @@ class FirestoreRepository @Inject constructor(
                         "googleCalendarEmail" to email
                     )
                 )
+                .await()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    suspend fun updateDoctorAvailableHours(doctorId: String, hours: List<String>): Boolean {
+        return try {
+            firestore.collection("doctors").document(doctorId)
+                .update("availableHours", hours)
                 .await()
             true
         } catch (e: Exception) {

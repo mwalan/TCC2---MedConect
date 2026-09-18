@@ -25,6 +25,12 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    fun markMessagesAsRead(chatId: String, currentUserId: String) {
+        viewModelScope.launch {
+            repository.markMessagesAsRead(chatId, currentUserId)
+        }
+    }
+
     fun sendMessage(chatId: String, text: String, senderId: String, senderType: String, recipientId: String) {
         val message = Message(
             senderId = senderId,

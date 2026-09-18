@@ -5,6 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,7 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medconect.data.model.Appointment
 import com.medconect.data.model.AppointmentStatus
+import com.medconect.data.model.DEFAULT_AVAILABLE_HOURS
 import com.medconect.data.model.Doctor
 import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
@@ -37,21 +41,27 @@ fun DoctorDashboardScreen(
     selectedTab: String = "Agenda",
     onLogout: () -> Unit = {},
     onLinkCalendar: () -> Unit = {},
+    onSaveAvailableHours: (List<String>) -> Unit = {},
     onNavigateToAgenda: () -> Unit = {},
     onNavigateToPatients: () -> Unit = {},
     onNavigateToChats: () -> Unit = {},
     onNavigateToConfig: () -> Unit = {},
     onOpenPatientRecord: (String) -> Unit = {},
-    onOpenChat: (String) -> Unit = {}
+    onOpenChat: (String) -> Unit = {},
+    onConfirmAppointment: (String) -> Unit = {},
+    onCompleteAppointment: (String) -> Unit = {},
+    onCancelAppointment: (String) -> Unit = {}
 ) {
+    var showScheduleConfig by remember { mutableStateOf(false) }
+
     Scaffold(
         bottomBar = { 
             DoctorBottomNavigation(
                 selectedTab = selectedTab,
-                onNavigateToAgenda = onNavigateToAgenda,
-                onNavigateToPatients = onNavigateToPatients,
-                onNavigateToChats = onNavigateToChats,
-                onNavigateToConfig = onNavigateToConfig
+                onNavigateToAgenda = { showScheduleConfig = false; onNavigateToAgenda() },
+                onNavigateToPatients = { showScheduleConfig = false; onNavigateToPatients() },
+                onNavigateToChats = { showScheduleConfig = false; onNavigateToChats() },
+                onNavigateToConfig = { showScheduleConfig = true; onNavigateToConfig() }
             ) 
         }
     ) { padding ->
@@ -71,9 +81,23 @@ fun DoctorDashboardScreen(
                 DoctorQuickFilters(
                     isCalendarConnected = doctor.isGoogleCalendarConnected,
                     onLinkCalendar = onLinkCalendar,
+                    onOpenConfig = { showScheduleConfig = !showScheduleConfig },
                     onNavigateToPatients = onNavigateToPatients,
                     onNavigateToChats = onNavigateToChats
                 )
+            }
+
+            // Painel de Configuração de Grade de Horários do Médico
+            if (showScheduleConfig || selectedTab == "Config. API") {
+                item {
+                    ScheduleConfigCard(
+                        currentHours = if (doctor.availableHours.isNotEmpty()) doctor.availableHours else DEFAULT_AVAILABLE_HOURS,
+                        onSave = { newHours ->
+                            onSaveAvailableHours(newHours)
+                            showScheduleConfig = false
+                        }
+                    )
+                }
             }
             
             // Card de Status do Google Calendar (Se não estiver conectado)
@@ -116,8 +140,92 @@ fun DoctorDashboardScreen(
                 DoctorAppointmentRow(
                     appointment = appointment,
                     onOpenRecord = { onOpenPatientRecord(appointment.patientId) },
-                    onOpenChat = { onOpenChat(appointment.patientId) }
+                    onOpenChat = { onOpenChat(appointment.patientId) },
+                    onConfirm = { onConfirmAppointment(appointment.id) },
+                    onComplete = { onCompleteAppointment(appointment.id) },
+                    onCancel = { onCancelAppointment(appointment.id) }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun ScheduleConfigCard(
+    currentHours: List<String>,
+    onSave: (List<String>) -> Unit
+) {
+    val allCandidateHours = listOf(
+        "08:00", "08:30", "09:00", "09:30",
+        "10:00", "10:30", "11:00", "11:30",
+        "13:00", "13:30", "14:00", "14:30",
+        "15:00", "15:30", "16:00", "16:30",
+        "17:00", "17:30", "18:00"
+    )
+
+    var selectedHours by remember { mutableStateOf(currentHours.toSet()) }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Configurar Horários do seu Atendimento",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = Color(0xFF1E293B)
+            )
+            Text(
+                text = "Marque apenas os horários em que você estará disponível para consultas na plataforma:",
+                fontSize = 12.sp,
+                color = Color(0xFF64748B),
+                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+            )
+
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                modifier = Modifier.height(200.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(allCandidateHours) { hour ->
+                    val isChecked = selectedHours.contains(hour)
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                selectedHours = if (isChecked) selectedHours - hour else selectedHours + hour
+                            },
+                        color = if (isChecked) TealPrimary else Color(0xFFF1F5F9),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = if (isChecked) "✓ $hour" else hour,
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isChecked) Color.White else Color(0xFF64748B)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Button(
+                onClick = { onSave(selectedHours.toList().sorted()) },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1)),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Salvar Grade de Atendimento", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -166,6 +274,7 @@ fun DoctorHeader(doctor: Doctor, onLogout: () -> Unit) {
 fun DoctorQuickFilters(
     isCalendarConnected: Boolean,
     onLinkCalendar: () -> Unit,
+    onOpenConfig: () -> Unit = {},
     onNavigateToPatients: () -> Unit = {},
     onNavigateToChats: () -> Unit = {}
 ) {
@@ -179,9 +288,9 @@ fun DoctorQuickFilters(
         DoctorFilterItem("Pacientes", Icons.Default.Person, onClick = onNavigateToPatients)
         DoctorFilterItem("Chats", Icons.Default.Email, onClick = onNavigateToChats)
         DoctorFilterItem(
-            label = "Agenda API",
-            icon = if (isCalendarConnected) Icons.Default.CheckCircle else Icons.Default.Settings,
-            onClick = onLinkCalendar
+            label = "Grade Horários",
+            icon = Icons.Default.Settings,
+            onClick = onOpenConfig
         )
     }
 }
@@ -235,7 +344,10 @@ fun DoctorFilterItem(label: String, icon: ImageVector, isSelected: Boolean = fal
 fun DoctorAppointmentRow(
     appointment: Appointment,
     onOpenRecord: () -> Unit = {},
-    onOpenChat: () -> Unit = {}
+    onOpenChat: () -> Unit = {},
+    onConfirm: () -> Unit = {},
+    onComplete: () -> Unit = {},
+    onCancel: () -> Unit = {}
 ) {
     Card(
         modifier = Modifier
@@ -252,9 +364,9 @@ fun DoctorAppointmentRow(
                     
                     val statusText = when(appointment.status) {
                         AppointmentStatus.PENDING -> "Consulta Pendente de Confirmação"
-                        AppointmentStatus.CONFIRMED -> "Paciente aguardando"
-                        AppointmentStatus.COMPLETED -> "Consulta finalizada"
-                        AppointmentStatus.CANCELLED -> "Consulta cancelada"
+                        AppointmentStatus.CONFIRMED -> "Presença Confirmada"
+                        AppointmentStatus.COMPLETED -> "Consulta Finalizada"
+                        AppointmentStatus.CANCELLED -> "Consulta Cancelada"
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -264,9 +376,10 @@ fun DoctorAppointmentRow(
                                 .clip(CircleShape)
                                 .background(
                                     when(appointment.status) {
-                                        AppointmentStatus.CONFIRMED -> Color(0xFFFACC15)
-                                        AppointmentStatus.COMPLETED -> Color(0xFF22C55E)
-                                        else -> Color(0xFF94A3B8)
+                                        AppointmentStatus.CONFIRMED -> Color(0xFF22C55E)
+                                        AppointmentStatus.COMPLETED -> TealPrimary
+                                        AppointmentStatus.PENDING -> Color(0xFFFACC15)
+                                        else -> Color(0xFFEF4444)
                                     }
                                 )
                         )
@@ -283,7 +396,7 @@ fun DoctorAppointmentRow(
                 ) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Iniciar Atend.", fontSize = 11.sp)
+                    Text("Atender", fontSize = 11.sp)
                 }
             }
             
@@ -297,6 +410,36 @@ fun DoctorAppointmentRow(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable { onOpenChat() }
                 )
+                
+                if (appointment.status == AppointmentStatus.PENDING) {
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Text(
+                        text = "Confirmar",
+                        color = Color(0xFF22C55E),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable { onConfirm() }
+                    )
+                }
+
+                if (appointment.status != AppointmentStatus.COMPLETED && appointment.status != AppointmentStatus.CANCELLED) {
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Text(
+                        text = "Concluir",
+                        color = TealPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable { onComplete() }
+                    )
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Text(
+                        text = "Cancelar",
+                        color = Color(0xFFEF4444),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable { onCancel() }
+                    )
+                }
             }
         }
     }
@@ -305,6 +448,7 @@ fun DoctorAppointmentRow(
 @Composable
 fun DoctorBottomNavigation(
     selectedTab: String = "Agenda",
+    hasUnreadMessages: Boolean = false,
     onNavigateToAgenda: () -> Unit = {},
     onNavigateToPatients: () -> Unit = {},
     onNavigateToChats: () -> Unit = {},
@@ -330,7 +474,22 @@ fun DoctorBottomNavigation(
         NavigationBarItem(
             selected = selectedTab == "Chats",
             onClick = onNavigateToChats,
-            icon = { Icon(Icons.Default.Email, contentDescription = null) },
+            icon = {
+                BadgedBox(
+                    badge = {
+                        if (hasUnreadMessages) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFEF4444))
+                            )
+                        }
+                    }
+                ) {
+                    Icon(Icons.Default.Email, contentDescription = null)
+                }
+            },
             label = { Text("Chats") }
         )
         NavigationBarItem(

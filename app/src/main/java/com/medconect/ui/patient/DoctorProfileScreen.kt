@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medconect.data.model.Appointment
 import com.medconect.data.model.AppointmentStatus
+import com.medconect.data.model.DEFAULT_AVAILABLE_HOURS
 import com.medconect.data.model.Doctor
 import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
@@ -118,7 +119,7 @@ fun DoctorProfileScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "Horários Disponíveis para $selectedDate:",
+                    text = "Horários Disponíveis do Médico para $selectedDate:",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B)
@@ -127,6 +128,7 @@ fun DoctorProfileScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 TimeGrid(
+                    availableHours = if (doctor.availableHours.isNotEmpty()) doctor.availableHours else DEFAULT_AVAILABLE_HOURS,
                     selectedTime = selectedTime,
                     bookedTimes = bookedTimes,
                     onTimeSelected = { selectedTime = it }
@@ -241,19 +243,20 @@ fun DateSelector(
 
 @Composable
 fun TimeGrid(
+    availableHours: List<String>,
     selectedTime: String,
     bookedTimes: List<String>,
     onTimeSelected: (String) -> Unit
 ) {
-    val times = listOf("08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "13:00", "13:30", "14:00", "14:30")
-    
+    val timesToDisplay = if (availableHours.isNotEmpty()) availableHours else DEFAULT_AVAILABLE_HOURS
+
     LazyVerticalGrid(
         columns = GridCells.Fixed(4),
-        modifier = Modifier.height(150.dp),
+        modifier = Modifier.heightIn(max = 240.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(times) { time ->
+        items(timesToDisplay) { time ->
             val isBooked = bookedTimes.contains(time)
             val isSelected = selectedTime == time
             

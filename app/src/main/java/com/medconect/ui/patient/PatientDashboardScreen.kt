@@ -12,7 +12,7 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,6 +27,7 @@ import com.medconect.data.model.AppointmentStatus
 import com.medconect.data.model.Patient
 import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
+import com.medconect.utils.DateUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,11 +36,15 @@ fun PatientDashboardScreen(
     appointments: List<Appointment> = emptyList(),
     selectedTab: String = "Início",
     onSearch: (String) -> Unit = {},
+    onConfirmPresence: (String) -> Unit = {},
+    onCancelAppointment: (String) -> Unit = {},
     onNavigateToSearchDoctors: () -> Unit = {},
     onNavigateToHistory: () -> Unit = {},
     onNavigateToMessages: () -> Unit = {},
     onLogout: () -> Unit = {}
 ) {
+    var cancellationError by remember { mutableStateOf<String?>(null) }
+
     Scaffold(
         bottomBar = { 
             PatientBottomNavigation(
@@ -62,6 +67,37 @@ fun PatientDashboardScreen(
                 PatientHeader(patient, onLogout)
             }
 
+            // Alerta de Erro de Cancelamento (ex: < 24h)
+            if (cancellationError != null) {
+                item {
+                    Surface(
+                        color = Color(0xFFFEE2E2),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Warning, contentDescription = null, tint = Color(0xFF991B1B), modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = cancellationError!!,
+                                color = Color(0xFF991B1B),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = { cancellationError = null }) {
+                                Icon(Icons.Default.Close, contentDescription = "Fechar", tint = Color(0xFF991B1B), modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+                }
+            }
+
             // Barra de Busca
             item {
                 SearchBar(onSearch)
@@ -76,22 +112,49 @@ fun PatientDashboardScreen(
                 )
             }
 
-            // Próxima Consulta Dinâmica
-            val nextAppointment = appointments.firstOrNull { it.status == AppointmentStatus.PENDING || it.status == AppointmentStatus.CONFIRMED }
+            // Próxima Consulta Dinâmica (Filtra consultas passadas, canceladas ou concluídas)
+            val nextAppointment = appointments.firstOrNull { 
+                (it.status == AppointmentStatus.PENDING || it.status == AppointmentStatus.CONFIRMED) &&
+                !DateUtils.isPastAppointment(it.date, it.time)
+            }
+
             if (nextAppointment != null) {
                 item {
-                    SectionHeader("PRÓXIMA CONSULTA", Icons.Default.DateRange)
-                    NextAppointmentCard(nextAppointment, onNavigateToMessages)
+                    SectionHeader("PRÓXIMA CONSULTA ATIVA", Icons.Default.DateRange)
+                    NextAppointmentCard(
+                        appointment = nextAppointment,
+                        onOpenChat = onNavigateToMessages,
+                        onConfirmPresence = { onConfirmPresence(nextAppointment.id) },
+                        onCancel = { appt ->
+                            if (DateUtils.isAtLeast24HoursAhead(appt.date, appt.time)) {
+                                cancellationError = null
+                                onCancelAppointment(appt.id)
+                            } else {
+                                cancellationError = "Cancelamento bloqueado: só é permitido cancelar com no mínimo 24 horas de antecedência do horário agendado (${appt.date} às ${appt.time})."
+                            }
+                        }
+                    )
                 }
             }
 
             // Agenda Completa Dinâmica
             item {
-                SectionHeader("AGENDA COMPLETA", Icons.AutoMirrored.Filled.List)
+                SectionHeader("TODAS AS CONSULTAS E HISTÓRICO DE AGENDAMENTOS", Icons.AutoMirrored.Filled.List)
             }
             
             items(appointments) { appointment ->
-                AppointmentRow(appointment)
+                AppointmentRow(
+                    appointment = appointment,
+                    onConfirmPresence = { onConfirmPresence(appointment.id) },
+                    onCancel = { appt ->
+                        if (DateUtils.isAtLeast24HoursAhead(appt.date, appt.time)) {
+                            cancellationError = null
+                            onCancelAppointment(appt.id)
+                        } else {
+                            cancellationError = "Cancelamento bloqueado: só é permitido cancelar com no mínimo 24 horas de antecedência do horário agendado (${appt.date} às ${appt.time})."
+                        }
+                    }
+                )
             }
         }
     }
@@ -99,7 +162,7 @@ fun PatientDashboardScreen(
 
 @Composable
 fun PatientHeader(patient: Patient, onLogout: () -> Unit) {
-    val displayAge = if (patient.age > 0) patient.age else com.medconect.utils.DateUtils.calculateAge(patient.birthDate)
+    val displayAge = if (patient.age > 0) patient.age else DateUtils.calculateAge(patient.birthDate)
 
     Surface(
         color = TealPrimary,
@@ -215,7 +278,12 @@ fun SectionHeader(title: String, icon: ImageVector) {
 }
 
 @Composable
-fun NextAppointmentCard(appointment: Appointment, onOpenChat: () -> Unit = {}) {
+fun NextAppointmentCard(
+    appointment: Appointment,
+    onOpenChat: () -> Unit = {},
+    onConfirmPresence: () -> Unit = {},
+    onCancel: (Appointment) -> Unit = {}
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -251,24 +319,53 @@ fun NextAppointmentCard(appointment: Appointment, onOpenChat: () -> Unit = {}) {
             }
             
             Spacer(modifier = Modifier.height(16.dp))
+
+            // Status da Presença
+            if (appointment.status == AppointmentStatus.CONFIRMED) {
+                Surface(
+                    color = Color.White.copy(alpha = 0.2f),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                ) {
+                    Text(
+                        text = "✓ Presença Confirmada pelo Paciente",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(8.dp)
+                    )
+                }
+            }
             
             Row(modifier = Modifier.fillMaxWidth()) {
+                if (appointment.status == AppointmentStatus.PENDING) {
+                    Button(
+                        onClick = onConfirmPresence,
+                        modifier = Modifier.weight(1.2f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22C55E)),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(text = "Confirmar Presença", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+
                 Button(
                     onClick = onOpenChat,
-                    modifier = Modifier.weight(1.5f),
+                    modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.2f)),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text(text = "Mensagem (Chat)", color = Color.White, fontSize = 12.sp)
+                    Text(text = "Chat", color = Color.White, fontSize = 11.sp)
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(
-                    onClick = { /* Cancelar */ },
+                    onClick = { onCancel(appointment) },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text(text = "Cancelar", color = Color.White, fontSize = 12.sp)
+                    Text(text = "Cancelar", color = Color.White, fontSize = 11.sp)
                 }
             }
         }
@@ -276,7 +373,13 @@ fun NextAppointmentCard(appointment: Appointment, onOpenChat: () -> Unit = {}) {
 }
 
 @Composable
-fun AppointmentRow(appointment: Appointment) {
+fun AppointmentRow(
+    appointment: Appointment,
+    onConfirmPresence: () -> Unit = {},
+    onCancel: (Appointment) -> Unit = {}
+) {
+    val isPast = DateUtils.isPastAppointment(appointment.date, appointment.time)
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -298,31 +401,59 @@ fun AppointmentRow(appointment: Appointment) {
                     }
                 }
                 
-                val statusText = when(appointment.status) {
-                    AppointmentStatus.COMPLETED -> "Concluída"
-                    AppointmentStatus.PENDING -> "Pendente"
-                    AppointmentStatus.CONFIRMED -> "Confirmada"
-                    AppointmentStatus.CANCELLED -> "Cancelada"
+                val statusText = when {
+                    appointment.status == AppointmentStatus.CANCELLED -> "Cancelada"
+                    appointment.status == AppointmentStatus.COMPLETED -> "Concluída"
+                    appointment.status == AppointmentStatus.CONFIRMED -> "Presença Confirmada"
+                    isPast -> "Passada (Não realizada)"
+                    else -> "Pendente"
                 }
 
                 Surface(
-                    color = when(appointment.status) {
-                        AppointmentStatus.COMPLETED -> Color(0xFFDCFCE7)
-                        AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED -> Color(0xFFFEF9C3)
+                    color = when {
+                        appointment.status == AppointmentStatus.COMPLETED -> Color(0xFFDCFCE7)
+                        appointment.status == AppointmentStatus.CONFIRMED -> Color(0xFFE0F2F1)
+                        appointment.status == AppointmentStatus.PENDING && !isPast -> Color(0xFFFEF9C3)
                         else -> Color(0xFFFEE2E2)
                     },
                     shape = RoundedCornerShape(4.dp)
                 ) {
                     Text(
                         text = statusText,
-                        color = when(appointment.status) {
-                            AppointmentStatus.COMPLETED -> Color(0xFF166534)
-                            AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED -> Color(0xFF854D0E)
+                        color = when {
+                            appointment.status == AppointmentStatus.COMPLETED -> Color(0xFF166534)
+                            appointment.status == AppointmentStatus.CONFIRMED -> TealPrimary
+                            appointment.status == AppointmentStatus.PENDING && !isPast -> Color(0xFF854D0E)
                             else -> Color(0xFF991B1B)
                         },
                         fontSize = 10.sp,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            // Ações na lista se a consulta for pendente/ativa
+            if ((appointment.status == AppointmentStatus.PENDING || appointment.status == AppointmentStatus.CONFIRMED) && !isPast) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    if (appointment.status == AppointmentStatus.PENDING) {
+                        Text(
+                            text = "Confirmar Presença",
+                            color = TealPrimary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .padding(end = 16.dp)
+                                .clickable { onConfirmPresence() }
+                        )
+                    }
+                    Text(
+                        text = "Cancelar",
+                        color = Color(0xFFEF4444),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable { onCancel(appointment) }
                     )
                 }
             }
@@ -333,6 +464,7 @@ fun AppointmentRow(appointment: Appointment) {
 @Composable
 fun PatientBottomNavigation(
     selectedTab: String = "Início",
+    hasUnreadMessages: Boolean = false,
     onNavigateToHome: () -> Unit = {},
     onNavigateToSearchDoctors: () -> Unit = {},
     onNavigateToHistory: () -> Unit = {},
@@ -364,7 +496,22 @@ fun PatientBottomNavigation(
         NavigationBarItem(
             selected = selectedTab == "Mensagens",
             onClick = onNavigateToMessages,
-            icon = { Icon(Icons.Default.Email, contentDescription = null) },
+            icon = {
+                BadgedBox(
+                    badge = {
+                        if (hasUnreadMessages) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFEF4444))
+                            )
+                        }
+                    }
+                ) {
+                    Icon(Icons.Default.Email, contentDescription = null)
+                }
+            },
             label = { Text("Mensagens") }
         )
     }

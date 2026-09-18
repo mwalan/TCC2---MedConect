@@ -89,4 +89,10 @@ class PatientViewModel @Inject constructor(
             repository.bookAppointment(appointment)
         }
     }
+
+    fun updateAppointmentStatus(appointmentId: String, status: com.medconect.data.model.AppointmentStatus) {
+        viewModelScope.launch {
+            repository.updateAppointmentStatus(appointmentId, status)
+        }
+    }
 }
