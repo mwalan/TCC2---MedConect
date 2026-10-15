@@ -37,13 +37,27 @@ fun PatientDashboardScreen(
     selectedTab: String = "Início",
     onSearch: (String) -> Unit = {},
     onConfirmPresence: (String) -> Unit = {},
-    onCancelAppointment: (String) -> Unit = {},
+    onCancelAppointment: (Appointment) -> Unit = {},
     onNavigateToSearchDoctors: () -> Unit = {},
     onNavigateToHistory: () -> Unit = {},
     onNavigateToMessages: () -> Unit = {},
     onLogout: () -> Unit = {}
 ) {
     var cancellationError by remember { mutableStateOf<String?>(null) }
+
+    // Filtra APENAS consultas futuras e ativas (Remove consultas passadas, concluídas ou canceladas da Landing Page)
+    val upcomingActiveAppointments = remember(appointments) {
+        appointments.filter { appt ->
+            (appt.status == AppointmentStatus.PENDING || appt.status == AppointmentStatus.CONFIRMED) &&
+            !DateUtils.isPastAppointment(appt.date, appt.time)
+        }.sortedWith { appt1, appt2 ->
+            val cal1 = DateUtils.parseAppointmentCalendar(appt1.date, appt1.time)
+            val cal2 = DateUtils.parseAppointmentCalendar(appt2.date, appt2.time)
+            val time1 = cal1?.timeInMillis ?: Long.MAX_VALUE
+            val time2 = cal2?.timeInMillis ?: Long.MAX_VALUE
+            time1.compareTo(time2)
+        }
+    }
 
     Scaffold(
         bottomBar = { 
@@ -112,15 +126,12 @@ fun PatientDashboardScreen(
                 )
             }
 
-            // Próxima Consulta Dinâmica (Filtra consultas passadas, canceladas ou concluídas)
-            val nextAppointment = appointments.firstOrNull { 
-                (it.status == AppointmentStatus.PENDING || it.status == AppointmentStatus.CONFIRMED) &&
-                !DateUtils.isPastAppointment(it.date, it.time)
-            }
+            // Próxima Consulta em Destaque (Seleciona a próxima consulta ativa mais próxima)
+            val nextAppointment = upcomingActiveAppointments.firstOrNull()
 
             if (nextAppointment != null) {
                 item {
-                    SectionHeader("PRÓXIMA CONSULTA ATIVA", Icons.Default.DateRange)
+                    SectionHeader("PRÓXIMA CONSULTA EM DESTAQUE", Icons.Default.DateRange)
                     NextAppointmentCard(
                         appointment = nextAppointment,
                         onOpenChat = onNavigateToMessages,
@@ -128,7 +139,7 @@ fun PatientDashboardScreen(
                         onCancel = { appt ->
                             if (DateUtils.isAtLeast24HoursAhead(appt.date, appt.time)) {
                                 cancellationError = null
-                                onCancelAppointment(appt.id)
+                                onCancelAppointment(appt)
                             } else {
                                 cancellationError = "Cancelamento bloqueado: só é permitido cancelar com no mínimo 24 horas de antecedência do horário agendado (${appt.date} às ${appt.time})."
                             }
@@ -137,24 +148,42 @@ fun PatientDashboardScreen(
                 }
             }
 
-            // Agenda Completa Dinâmica
+            // Lista de Consultas Futuras
             item {
-                SectionHeader("TODAS AS CONSULTAS E HISTÓRICO DE AGENDAMENTOS", Icons.AutoMirrored.Filled.List)
+                SectionHeader("PRÓXIMOS COMPROMISSOS AGENDADOS", Icons.AutoMirrored.Filled.List)
             }
-            
-            items(appointments) { appointment ->
-                AppointmentRow(
-                    appointment = appointment,
-                    onConfirmPresence = { onConfirmPresence(appointment.id) },
-                    onCancel = { appt ->
-                        if (DateUtils.isAtLeast24HoursAhead(appt.date, appt.time)) {
-                            cancellationError = null
-                            onCancelAppointment(appt.id)
-                        } else {
-                            cancellationError = "Cancelamento bloqueado: só é permitido cancelar com no mínimo 24 horas de antecedência do horário agendado (${appt.date} às ${appt.time})."
-                        }
+
+            if (upcomingActiveAppointments.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Você não possui consultas futuras agendadas.\nUse 'Buscar Médicos' para agendar uma consulta.",
+                            color = Color.Gray,
+                            fontSize = 13.sp,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
                     }
-                )
+                }
+            } else {
+                items(upcomingActiveAppointments) { appointment ->
+                    AppointmentRow(
+                        appointment = appointment,
+                        onConfirmPresence = { onConfirmPresence(appointment.id) },
+                        onCancel = { appt ->
+                            if (DateUtils.isAtLeast24HoursAhead(appt.date, appt.time)) {
+                                cancellationError = null
+                                onCancelAppointment(appt)
+                            } else {
+                                cancellationError = "Cancelamento bloqueado: só é permitido cancelar com no mínimo 24 horas de antecedência do horário agendado (${appt.date} às ${appt.time})."
+                            }
+                        }
+                    )
+                }
             }
         }
     }
@@ -405,7 +434,7 @@ fun AppointmentRow(
                     appointment.status == AppointmentStatus.CANCELLED -> "Cancelada"
                     appointment.status == AppointmentStatus.COMPLETED -> "Concluída"
                     appointment.status == AppointmentStatus.CONFIRMED -> "Presença Confirmada"
-                    isPast -> "Passada (Não realizada)"
+                    isPast -> "Passada"
                     else -> "Pendente"
                 }
 

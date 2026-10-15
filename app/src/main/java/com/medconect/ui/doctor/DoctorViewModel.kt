@@ -68,6 +68,15 @@ class DoctorViewModel @Inject constructor(
         }
     }
 
+    fun updateAvailableSchedule(doctorId: String, days: List<String>, hours: List<String>) {
+        viewModelScope.launch {
+            val success = repository.updateDoctorSchedule(doctorId, days, hours)
+            if (success) {
+                _doctor.value = _doctor.value?.copy(availableDays = days, availableHours = hours)
+            }
+        }
+    }
+
     fun saveRecord(record: ClinicalRecord) {
         viewModelScope.launch {
             repository.saveClinicalRecord(record)
@@ -75,8 +84,24 @@ class DoctorViewModel @Inject constructor(
     }
 
     fun updateAppointmentStatus(appointmentId: String, status: com.medconect.data.model.AppointmentStatus) {
+        _appointments.value = _appointments.value.map { appt ->
+            if (appt.id == appointmentId) appt.copy(status = status) else appt
+        }
         viewModelScope.launch {
             repository.updateAppointmentStatus(appointmentId, status)
+        }
+    }
+
+    fun cancelAppointment(appointment: Appointment, doctorEmail: String? = null) {
+        _appointments.value = _appointments.value.map { appt ->
+            if (appt.id == appointment.id) appt.copy(status = com.medconect.data.model.AppointmentStatus.CANCELLED) else appt
+        }
+        viewModelScope.launch {
+            repository.updateAppointmentStatus(appointment.id, com.medconect.data.model.AppointmentStatus.CANCELLED)
+            val email = doctorEmail ?: _doctor.value?.googleCalendarEmail
+            if (!email.isNullOrBlank()) {
+                googleCalendarService.deleteCalendarEventByAppointment(email, appointment)
+            }
         }
     }
 }

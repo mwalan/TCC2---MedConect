@@ -26,9 +26,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.data.model.ALL_24H_SLOTS
+import com.medconect.data.model.ALL_WEEK_DAYS
 import com.medconect.data.model.Appointment
 import com.medconect.data.model.AppointmentStatus
-import com.medconect.data.model.DEFAULT_AVAILABLE_HOURS
 import com.medconect.data.model.Doctor
 import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
@@ -41,7 +42,7 @@ fun DoctorDashboardScreen(
     selectedTab: String = "Agenda",
     onLogout: () -> Unit = {},
     onLinkCalendar: () -> Unit = {},
-    onSaveAvailableHours: (List<String>) -> Unit = {},
+    onSaveSchedule: (List<String>, List<String>) -> Unit = { _, _ -> },
     onNavigateToAgenda: () -> Unit = {},
     onNavigateToPatients: () -> Unit = {},
     onNavigateToChats: () -> Unit = {},
@@ -50,7 +51,7 @@ fun DoctorDashboardScreen(
     onOpenChat: (String) -> Unit = {},
     onConfirmAppointment: (String) -> Unit = {},
     onCompleteAppointment: (String) -> Unit = {},
-    onCancelAppointment: (String) -> Unit = {}
+    onCancelAppointment: (Appointment) -> Unit = {}
 ) {
     var showScheduleConfig by remember { mutableStateOf(false) }
 
@@ -87,13 +88,14 @@ fun DoctorDashboardScreen(
                 )
             }
 
-            // Painel de Configuração de Grade de Horários do Médico
+            // Painel de Configuração de Grade de Dias e Horários (24h) do Médico
             if (showScheduleConfig || selectedTab == "Config. API") {
                 item {
                     ScheduleConfigCard(
-                        currentHours = if (doctor.availableHours.isNotEmpty()) doctor.availableHours else DEFAULT_AVAILABLE_HOURS,
-                        onSave = { newHours ->
-                            onSaveAvailableHours(newHours)
+                        currentDays = if (doctor.availableDays.isNotEmpty()) doctor.availableDays else ALL_WEEK_DAYS,
+                        currentHours = if (doctor.availableHours.isNotEmpty()) doctor.availableHours else ALL_24H_SLOTS,
+                        onSave = { newDays, newHours ->
+                            onSaveSchedule(newDays, newHours)
                             showScheduleConfig = false
                         }
                     )
@@ -143,7 +145,7 @@ fun DoctorDashboardScreen(
                     onOpenChat = { onOpenChat(appointment.patientId) },
                     onConfirm = { onConfirmAppointment(appointment.id) },
                     onComplete = { onCompleteAppointment(appointment.id) },
-                    onCancel = { onCancelAppointment(appointment.id) }
+                    onCancel = { onCancelAppointment(appointment) }
                 )
             }
         }
@@ -152,17 +154,14 @@ fun DoctorDashboardScreen(
 
 @Composable
 fun ScheduleConfigCard(
+    currentDays: List<String>,
     currentHours: List<String>,
-    onSave: (List<String>) -> Unit
+    onSave: (List<String>, List<String>) -> Unit
 ) {
-    val allCandidateHours = listOf(
-        "08:00", "08:30", "09:00", "09:30",
-        "10:00", "10:30", "11:00", "11:30",
-        "13:00", "13:30", "14:00", "14:30",
-        "15:00", "15:30", "16:00", "16:30",
-        "17:00", "17:30", "18:00"
-    )
+    val weekDays = ALL_WEEK_DAYS
+    val candidateHours = ALL_24H_SLOTS
 
+    var selectedDays by remember { mutableStateOf(currentDays.toSet()) }
     var selectedHours by remember { mutableStateOf(currentHours.toSet()) }
 
     Card(
@@ -174,40 +173,83 @@ fun ScheduleConfigCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Configurar Horários do seu Atendimento",
+                text = "1. Dias da Semana de Atendimento",
                 fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 color = Color(0xFF1E293B)
             )
             Text(
-                text = "Marque apenas os horários em que você estará disponível para consultas na plataforma:",
+                text = "Selecione os dias da semana em que você realiza consultas:",
                 fontSize = 12.sp,
                 color = Color(0xFF64748B),
-                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
             )
 
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                modifier = Modifier.height(200.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                items(allCandidateHours) { hour ->
-                    val isChecked = selectedHours.contains(hour)
+                weekDays.forEach { day ->
+                    val isChecked = selectedDays.contains(day)
                     Surface(
                         modifier = Modifier
+                            .weight(1f)
                             .clip(RoundedCornerShape(8.dp))
                             .clickable {
-                                selectedHours = if (isChecked) selectedHours - hour else selectedHours + hour
+                                selectedDays = if (isChecked) selectedDays - day else selectedDays + day
                             },
                         color = if (isChecked) TealPrimary else Color(0xFFF1F5F9),
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
-                            text = if (isChecked) "✓ $hour" else hour,
+                            text = day,
                             modifier = Modifier.padding(vertical = 8.dp),
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isChecked) Color.White else Color(0xFF64748B)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "2. Horários de Atendimento (Cobertura 24 Horas)",
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                color = Color(0xFF1E293B)
+            )
+            Text(
+                text = "Marque os horários das 24 horas em que você estará disponível:",
+                fontSize = 12.sp,
+                color = Color(0xFF64748B),
+                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
+            )
+
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(4),
+                modifier = Modifier.height(180.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(candidateHours) { hour ->
+                    val isChecked = selectedHours.contains(hour)
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable {
+                                selectedHours = if (isChecked) selectedHours - hour else selectedHours + hour
+                            },
+                        color = if (isChecked) TealPrimary else Color(0xFFF1F5F9),
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text(
+                            text = if (isChecked) "✓ $hour" else hour,
+                            modifier = Modifier.padding(vertical = 6.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (isChecked) Color.White else Color(0xFF64748B)
                         )
@@ -218,14 +260,14 @@ fun ScheduleConfigCard(
             Spacer(modifier = Modifier.height(16.dp))
 
             Button(
-                onClick = { onSave(selectedHours.toList().sorted()) },
+                onClick = { onSave(selectedDays.toList(), selectedHours.toList().sorted()) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1)),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Salvar Grade de Atendimento", fontWeight = FontWeight.Bold)
+                Text("Salvar Grade e Dias de Atendimento", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -388,15 +430,17 @@ fun DoctorAppointmentRow(
                     }
                 }
                 
-                Button(
-                    onClick = onOpenRecord,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1)),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Atender", fontSize = 11.sp)
+                if (appointment.status != AppointmentStatus.CANCELLED) {
+                    Button(
+                        onClick = onOpenRecord,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1)),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Atender", fontSize = 11.sp)
+                    }
                 }
             }
             

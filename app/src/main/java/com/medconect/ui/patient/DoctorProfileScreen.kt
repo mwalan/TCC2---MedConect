@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -34,15 +36,16 @@ import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 
-fun getNext7Days(): List<Pair<String, String>> {
+fun getNext90Days(): List<Pair<String, String>> {
     val result = mutableListOf<Pair<String, String>>()
     val calendar = Calendar.getInstance()
     val dayNames = arrayOf("DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB")
     val sdf = SimpleDateFormat("dd/MM", Locale.getDefault())
     
-    for (i in 0 until 7) {
+    for (i in 0 until 90) { // 90 dias (3 meses de agenda)
         val dayName = dayNames[calendar.get(Calendar.DAY_OF_WEEK) - 1]
         val dateStr = sdf.format(calendar.time)
         result.add(Pair(dayName, dateStr))
@@ -56,18 +59,62 @@ fun getNext7Days(): List<Pair<String, String>> {
 fun DoctorProfileScreen(
     doctor: Doctor,
     existingAppointments: List<Appointment> = emptyList(),
+    googleCalendarBlockedTimes: List<String> = emptyList(),
+    onLoadCalendarBlockedTimes: (String) -> Unit = {},
     onNavigateBack: () -> Unit = {},
     onConfirmAppointment: (String, String) -> Unit = { _, _ -> }
 ) {
-    val daysList = remember { getNext7Days() }
-    var selectedDate by remember { mutableStateOf(daysList.firstOrNull()?.second ?: "03/09") }
+    val all90Days = remember { getNext90Days() }
+    val availableDaysSet = remember(doctor.availableDays) {
+        if (doctor.availableDays.isNotEmpty()) doctor.availableDays.toSet() else com.medconect.data.model.ALL_WEEK_DAYS.toSet()
+    }
+
+    // Filtra para exibir apenas os dias da semana em que o médico atende
+    val daysList = remember(all90Days, availableDaysSet) {
+        val filtered = all90Days.filter { (dayName, _) -> availableDaysSet.contains(dayName) }
+        if (filtered.isNotEmpty()) filtered else all90Days
+    }
+
+    var selectedDate by remember { mutableStateOf(daysList.firstOrNull()?.second ?: "15/10") }
     var selectedTime by remember { mutableStateOf("") }
     val scrollState = rememberScrollState()
 
-    // Horários já reservados na data selecionada
-    val bookedTimes = existingAppointments
-        .filter { it.date == selectedDate && it.status != AppointmentStatus.CANCELLED }
-        .map { it.time }
+    val todayDateStr = remember {
+        val sdf = SimpleDateFormat("dd/MM", Locale.getDefault())
+        sdf.format(Date())
+    }
+
+    val isTodaySelected = selectedDate == todayDateStr
+
+    val pastTimesToday = remember(isTodaySelected) {
+        if (!isTodaySelected) emptyList()
+        else {
+            val nowCal = Calendar.getInstance()
+            val currentHour = nowCal.get(Calendar.HOUR_OF_DAY)
+            val currentMin = nowCal.get(Calendar.MINUTE)
+
+            listOf("08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
+                   "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30", "18:00")
+                .filter { slot ->
+                    val timeParts = slot.split(":")
+                    val slotHour = timeParts[0].toInt()
+                    val slotMin = timeParts[1].toInt()
+                    (slotHour < currentHour) || (slotHour == currentHour && slotMin <= currentMin)
+                }
+        }
+    }
+
+    LaunchedEffect(selectedDate, doctor.googleCalendarEmail) {
+        onLoadCalendarBlockedTimes(selectedDate)
+    }
+
+    // Horários já reservados na data selecionada (Agendamentos + Google Agenda + Horários já passados hoje)
+    val bookedTimes = remember(existingAppointments, googleCalendarBlockedTimes, pastTimesToday, selectedDate) {
+        val apptTimes = existingAppointments
+            .filter { it.date == selectedDate && it.status != AppointmentStatus.CANCELLED }
+            .map { it.time }
+        (apptTimes + googleCalendarBlockedTimes + pastTimesToday).distinct()
+    }
 
     Scaffold(
         topBar = {
@@ -99,7 +146,7 @@ fun DoctorProfileScreen(
             // Seção de Agendamento
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "Escolha uma Data para Consulta (Próximos 7 dias):",
+                    text = "Escolha uma Data para Consulta (Próximos 3 Meses):",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B)
@@ -218,15 +265,16 @@ fun DateSelector(
     selectedDate: String,
     onDateSelected: (String) -> Unit
 ) {
-    Row(
+    LazyRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp)
     ) {
-        daysList.forEach { (dayName, dateStr) ->
+        items(daysList) { (dayName, dateStr) ->
             val isSelected = selectedDate == dateStr
             Column(
                 modifier = Modifier
-                    .weight(1f)
+                    .width(62.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (isSelected) TealPrimary else Color.White)
                     .border(1.dp, if (isSelected) TealPrimary else Color.LightGray, RoundedCornerShape(12.dp))

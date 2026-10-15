@@ -8,6 +8,7 @@ import com.medconect.data.model.Doctor
 import com.medconect.data.model.Patient
 import com.medconect.data.repository.FirestoreRepository
 import com.medconect.utils.DateUtils
+import com.medconect.data.service.GoogleCalendarService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -15,7 +16,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class PatientViewModel @Inject constructor(
-    private val repository: FirestoreRepository
+    private val repository: FirestoreRepository,
+    private val googleCalendarService: GoogleCalendarService
 ) : ViewModel() {
 
     private val _patient = MutableStateFlow<Patient?>(null)
@@ -84,15 +86,38 @@ class PatientViewModel @Inject constructor(
         return repository.getDoctorAppointments(doctorId)
     }
 
-    fun bookAppointment(appointment: Appointment) {
+    fun bookAppointment(appointment: Appointment, doctorEmail: String? = null) {
         viewModelScope.launch {
             repository.bookAppointment(appointment)
+            if (!doctorEmail.isNullOrBlank()) {
+                googleCalendarService.createCalendarEvent(doctorEmail, appointment)
+            }
         }
     }
 
+    suspend fun getGoogleCalendarBlockedTimes(doctorEmail: String?, dateStr: String): List<String> {
+        if (doctorEmail.isNullOrBlank()) return emptyList()
+        return googleCalendarService.getCalendarBlockedTimes(doctorEmail, dateStr)
+    }
+
     fun updateAppointmentStatus(appointmentId: String, status: com.medconect.data.model.AppointmentStatus) {
+        _appointments.value = _appointments.value.map { appt ->
+            if (appt.id == appointmentId) appt.copy(status = status) else appt
+        }
         viewModelScope.launch {
             repository.updateAppointmentStatus(appointmentId, status)
+        }
+    }
+
+    fun cancelAppointment(appointment: Appointment, doctorEmail: String? = null) {
+        _appointments.value = _appointments.value.map { appt ->
+            if (appt.id == appointment.id) appt.copy(status = com.medconect.data.model.AppointmentStatus.CANCELLED) else appt
+        }
+        viewModelScope.launch {
+            repository.updateAppointmentStatus(appointment.id, com.medconect.data.model.AppointmentStatus.CANCELLED)
+            if (!doctorEmail.isNullOrBlank()) {
+                googleCalendarService.deleteCalendarEventByAppointment(doctorEmail, appointment)
+            }
         }
     }
 }

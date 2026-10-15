@@ -250,4 +250,20 @@ class FirestoreRepository @Inject constructor(
             false
         }
     }
+
+    suspend fun updateDoctorSchedule(doctorId: String, days: List<String>, hours: List<String>): Boolean {
+        return try {
+            firestore.collection("doctors").document(doctorId)
+                .update(
+                    mapOf(
+                        "availableDays" to days,
+                        "availableHours" to hours
+                    )
+                )
+                .await()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
 }

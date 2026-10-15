@@ -2,12 +2,17 @@ package com.medconect.data.model
 
 import java.util.Date
 
-val DEFAULT_AVAILABLE_HOURS = listOf(
-    "08:00", "08:30", "09:00", "09:30",
-    "10:00", "10:30", "11:00", "11:30",
-    "13:00", "13:30", "14:00", "14:30",
-    "15:00", "15:30", "16:00", "16:30"
+val ALL_WEEK_DAYS = listOf("SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM")
+
+val ALL_24H_SLOTS = listOf(
+    "00:00", "01:00", "02:00", "03:00", "04:00", "05:00", "06:00", "07:00",
+    "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
+    "12:00", "12:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30",
+    "16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00", "19:30",
+    "20:00", "20:30", "21:00", "21:30", "22:00", "22:30", "23:00", "23:30"
 )
+
+val DEFAULT_AVAILABLE_HOURS = ALL_24H_SLOTS
 
 data class Doctor(
     val id: String = "",
@@ -18,9 +23,12 @@ data class Doctor(
     val secondarySpecialties: List<String> = emptyList(),
     val education: String = "",
     val photoUrl: String = "",
-    val isGoogleCalendarConnected: Boolean = false,
+    @get:com.google.firebase.firestore.PropertyName("isGoogleCalendarConnected")
+    @set:com.google.firebase.firestore.PropertyName("isGoogleCalendarConnected")
+    var isGoogleCalendarConnected: Boolean = false,
     val googleCalendarEmail: String? = null,
-    val availableHours: List<String> = DEFAULT_AVAILABLE_HOURS,
+    val availableDays: List<String> = ALL_WEEK_DAYS,
+    val availableHours: List<String> = ALL_24H_SLOTS,
     val rating: Double = 5.0
 )
 

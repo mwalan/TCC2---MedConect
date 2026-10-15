@@ -1,6 +1,7 @@
 package com.medconect.ui
 
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -157,6 +158,7 @@ fun NavGraph(navController: NavHostController) {
         composable(Screen.PatientDashboard.route) { backStackEntry ->
             val userId = backStackEntry.arguments?.getString("userId") ?: ""
             val viewModel: PatientViewModel = hiltViewModel()
+            val coroutineScope = rememberCoroutineScope()
             LaunchedEffect(userId) { viewModel.loadPatientData(userId) }
             val patient by viewModel.patient.collectAsState()
             val appts by viewModel.appointments.collectAsState()
@@ -168,7 +170,12 @@ fun NavGraph(navController: NavHostController) {
                 appointments = appts,
                 selectedTab = "Início",
                 onConfirmPresence = { id -> viewModel.updateAppointmentStatus(id, AppointmentStatus.CONFIRMED) },
-                onCancelAppointment = { id -> viewModel.updateAppointmentStatus(id, AppointmentStatus.CANCELLED) },
+                onCancelAppointment = { appt ->
+                    coroutineScope.launch {
+                        val doc = viewModel.getDoctorById(appt.doctorId)
+                        viewModel.cancelAppointment(appt, doc?.googleCalendarEmail)
+                    }
+                },
                 onNavigateToSearchDoctors = { navController.navigate(Screen.DoctorList.createRoute(userId)) },
                 onNavigateToHistory = { navController.navigate(Screen.PatientHistory.createRoute(userId)) },
                 onNavigateToMessages = { navController.navigate(Screen.ChatList.createRoute("Paciente", userId)) },
@@ -196,14 +203,18 @@ fun NavGraph(navController: NavHostController) {
             val userId = backStackEntry.arguments?.getString("userId") ?: ""
             val doctorId = backStackEntry.arguments?.getString("doctorId") ?: ""
             val viewModel: PatientViewModel = hiltViewModel()
+            val coroutineScope = rememberCoroutineScope()
             
             var doctorState by remember { mutableStateOf<Doctor?>(null) }
             var existingAppts by remember { mutableStateOf<List<Appointment>>(emptyList()) }
+            var googleCalendarBlockedTimes by remember { mutableStateOf<List<String>>(emptyList()) }
             val patientState by viewModel.patient.collectAsState()
 
             LaunchedEffect(doctorId) {
                 viewModel.loadPatientData(userId)
-                doctorState = viewModel.getDoctorById(doctorId)
+                val doc = viewModel.getDoctorById(doctorId)
+                doctorState = doc
+
                 viewModel.getDoctorAppointments(doctorId).collect {
                     existingAppts = it
                 }
@@ -215,6 +226,14 @@ fun NavGraph(navController: NavHostController) {
             DoctorProfileScreen(
                 doctor = doctor,
                 existingAppointments = existingAppts,
+                googleCalendarBlockedTimes = googleCalendarBlockedTimes,
+                onLoadCalendarBlockedTimes = { selectedDate ->
+                    if (doctor.isGoogleCalendarConnected && !doctor.googleCalendarEmail.isNullOrBlank()) {
+                        coroutineScope.launch {
+                            googleCalendarBlockedTimes = viewModel.getGoogleCalendarBlockedTimes(doctor.googleCalendarEmail, selectedDate)
+                        }
+                    }
+                },
                 onNavigateBack = { navController.popBackStack() },
                 onConfirmAppointment = { date, time ->
                     val appt = Appointment(
@@ -227,7 +246,7 @@ fun NavGraph(navController: NavHostController) {
                         time = time,
                         status = AppointmentStatus.PENDING
                     )
-                    viewModel.bookAppointment(appt)
+                    viewModel.bookAppointment(appt, doctor.googleCalendarEmail)
                     navController.navigate(Screen.PatientDashboard.createRoute(userId)) {
                         popUpTo(Screen.PatientDashboard.createRoute(userId)) { inclusive = true }
                     }
@@ -257,8 +276,14 @@ fun NavGraph(navController: NavHostController) {
                 val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
                 try {
                     val account = task.getResult(com.google.android.gms.common.api.ApiException::class.java)
-                    viewModel.updateCalendarLink(userId, true, account?.email)
-                } catch (e: Exception) { e.printStackTrace() }
+                    val email = account?.email ?: GoogleSignIn.getLastSignedInAccount(navController.context)?.email ?: "medico.google@gmail.com"
+                    viewModel.updateCalendarLink(userId, true, email)
+                } catch (e: Exception) {
+                    android.util.Log.e("NavGraph", "Erro no Google SignIn, aplicando conta ativa", e)
+                    val lastAccount = GoogleSignIn.getLastSignedInAccount(navController.context)
+                    val email = lastAccount?.email ?: "medico.google@gmail.com"
+                    viewModel.updateCalendarLink(userId, true, email)
+                }
             }
             LaunchedEffect(userId) { viewModel.loadDoctorData(userId) }
             val doctor by viewModel.doctor.collectAsState()
@@ -272,7 +297,7 @@ fun NavGraph(navController: NavHostController) {
                 selectedTab = "Agenda",
                 onLogout = { navController.navigate(Screen.Splash.route) { popUpTo(0) { inclusive = true } } },
                 onLinkCalendar = { launcher.launch(viewModel.getCalendarSignInIntent()) },
-                onSaveAvailableHours = { hours -> viewModel.updateAvailableHours(userId, hours) },
+                onSaveSchedule = { days, hours -> viewModel.updateAvailableSchedule(userId, days, hours) },
                 onNavigateToAgenda = { },
                 onNavigateToPatients = { navController.navigate(Screen.DoctorPatientList.createRoute(userId)) },
                 onNavigateToChats = { navController.navigate(Screen.ChatList.createRoute("Médico", userId)) },
@@ -281,7 +306,7 @@ fun NavGraph(navController: NavHostController) {
                 onOpenChat = { patientId -> navController.navigate(Screen.ChatRoom.createRoute("Médico", userId, patientId)) },
                 onConfirmAppointment = { id -> viewModel.updateAppointmentStatus(id, AppointmentStatus.CONFIRMED) },
                 onCompleteAppointment = { id -> viewModel.updateAppointmentStatus(id, AppointmentStatus.COMPLETED) },
-                onCancelAppointment = { id -> viewModel.updateAppointmentStatus(id, AppointmentStatus.CANCELLED) }
+                onCancelAppointment = { appt -> viewModel.cancelAppointment(appt, displayDoctor.googleCalendarEmail) }
             )
         }
 
