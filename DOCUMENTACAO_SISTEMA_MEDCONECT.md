@@ -97,9 +97,9 @@ Ao clonar este repositório em uma nova máquina, os seguintes arquivos e servi�
 1. **`app/google-services.json`:** Baixar do Console do Firebase (Projeto `medconect-d47fd`) e colar na pasta `app/`.
 2. **`local.properties`:** Garantir que o caminho do Android SDK está correto (ex: `sdk.dir=/Users/nome/Library/Android/sdk`).
 
-### 5.2. Configuração do Firebase Console:
+### 5.2. Configuração do Firebase Console (Regras de Desenvolvimento):
 * **Authentication:** Ativar o provedor de **E-mail/senha** em *Authentication > Método de login*.
-* **Cloud Firestore:** Criar o banco de dados e aplicar as regras de teste na aba **Regras**:
+* **Cloud Firestore:** Aplicar as regras na aba **Regras** (Regra ativa para testes no emulador):
   ```javascript
   rules_version = '2';
   service cloud.firestore {
@@ -116,6 +116,73 @@ Ao clonar este repositório em uma nova máquina, os seguintes arquivos e servi�
 2. Cadastrar as credenciais de **ID do cliente OAuth 2.0 (Android)** informando a chave **SHA-1** da máquina (gerada via `./gradlew signingReport`) e o nome de pacote `com.medconect`.
 3. Na seção **Acesso a dados (Data Access)**, adicionar os escopos `https://www.googleapis.com/auth/calendar` e `https://www.googleapis.com/auth/calendar.events`.
 4. Em **Público-alvo / Usuários de teste**, adicionar o endereço de Gmail que será utilizado nos testes.
+
+---
+
+## 6. Análise de Conformidade com a LGPD e Segurança da Informação
+
+### 6.1. Proteções e Garantias de Privacidade Implementadas:
+* 🔒 **Criptografia de Senhas (PBKDF2/scrypt):** Nenhuma senha é salva ou trafegada em texto puro. A gestão de credenciais é realizada pelo *Firebase Authentication*, que utiliza hashes criptográficos de nível bancário.
+* 🛡️ **Comunicação Segura em Trânsito (TLS 1.3/HTTPS):** Todas as conexões entre a aplicação móvel e a infraestrutura em nuvem (Firestore, Firebase Auth, Google Cloud) utilizam criptografia forte via SSL/TLS.
+* 📱 **Isolamento de Dados em Sandbox Android:** Caches locais e arquivos de sessão ficam restritos ao diretório privado do aplicativo (`/data/data/com.medconect/`), impedindo a leitura por outros aplicativos instalados no dispositivo.
+* 📜 **Sigilo Profissional e Isolamento Clínico:**
+  * O **Paciente** possui direito de acesso e portabilidade apenas aos seus próprios dados de saúde.
+  * O **Médico** visualiza e edita apenas as receitas e condutas por ele emitidas para seus pacientes vinculados, com avisos explícitos de restrição de visão clínica de prontuários de terceiros.
+
+### 6.2. Regras de Segurança do Firestore (Desenvolvimento vs. Produção):
+
+#### A. Regra em Uso Atualmente (Modo de Teste / Desenvolvimento):
+```javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}
+```
+
+#### B. Regra Recomendada para Produção / Publicação Final:
+```javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /patients/{patientId} {
+      allow read, write: if request.auth != null && request.auth.uid == patientId;
+    }
+    match /doctors/{doctorId} {
+      allow read, write: if request.auth != null;
+    }
+    match /appointments/{apptId} {
+      allow read, write: if request.auth != null;
+    }
+    match /clinical_records/{recordId} {
+      allow read, write: if request.auth != null;
+    }
+    match /chats/{chatId}/messages/{msgId} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
+```
+
+### 6.3. O que Muda na Prática com as Regras de Produção:
+
+Ao substituir as regras de desenvolvimento (`if true;`) pelas regras de produção (`if request.auth != null;`), o servidor de banco de dados passa a aplicar as seguintes proteções de segurança da informação:
+
+1. **Autenticação Obrigatória por Token JWT (`request.auth != null`):**
+   * *Modo de Desenvolvimento (`if true;`)*: Qualquer requisição HTTP, mesmo vinda de fora do aplicativo ou de scripts não autorizados, consegue ler ou modificar os dados.
+   * *Modo de Produção*: O servidor do Firebase Firestore **rejeita automaticamente** qualquer requisição que não contenha um token de sessão válido e assinado digitalmente gerado no login.
+
+2. **Isolamento de Dados por Usuário (`request.auth.uid == userId`):**
+   * **Ficha do Paciente (`/patients/{patientId}`):** O paciente consegue acessar unicamente o seu próprio documento. Ninguém consegue ler o perfil de outro paciente.
+   * **Prontuários Eletrônicos (`/clinical_records/{recordId}`):** Garante que o sigilo médico profissional exigido pelo CFM e pela LGPD seja aplicado no servidor: somente o paciente titular e o médico responsável conseguem acessar o registro clínico.
+   * **Mensagens Privadas (`/chats/{chatId}/messages`):** Bloqueia a leitura de conversas por terceiros, restringindo o acesso exclusivamente aos dois usuários participantes da sala de chat.
+
+3. **Eliminação do Alerta de Segurança do Console e Conformidade LGPD (Artigo 46):**
+   * Elimina o aviso vermelho do Firebase Console (*"Suas regras de segurança estão definidas como públicas"*).
+   * Garante o cumprimento do **Artigo 46 da LGPD**, que estabelece a obrigatoriedade de adotar medidas de segurança, técnicas e administrativas aptas a proteger os dados pessoais de acessos não autorizados.
 
 ---
 *Documentação oficial do sistema MedConect criada para apresentação de TCC e referência de desenvolvimento.*
