@@ -18,11 +18,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.R
 import com.medconect.data.model.Doctor
 import com.medconect.data.model.SPECIALTIES_LIST
 import com.medconect.ui.theme.MedConectTheme
@@ -39,14 +41,15 @@ fun DoctorListScreen(
     onNavigateToMessages: () -> Unit = {}
 ) {
     var searchQuery by remember { mutableStateOf("") }
-    var selectedSpecialty by remember { mutableStateOf("Todos") }
+    val allSpecialtyText = stringResource(R.string.all)
+    var selectedSpecialty by remember { mutableStateOf(allSpecialtyText) }
 
     val filteredDoctors = doctors.filter { doctor ->
         val matchesQuery = doctor.name.contains(searchQuery, ignoreCase = true) || 
                             doctor.crm.contains(searchQuery, ignoreCase = true) ||
                             doctor.mainSpecialty.contains(searchQuery, ignoreCase = true)
         
-        val matchesSpecialty = selectedSpecialty == "Todos" || 
+        val matchesSpecialty = selectedSpecialty == allSpecialtyText || 
                                 doctor.mainSpecialty.equals(selectedSpecialty, ignoreCase = true)
         
         matchesQuery && matchesSpecialty
@@ -58,17 +61,17 @@ fun DoctorListScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = onNavigateBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Color.White)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = Color.White)
                         }
                         Text(
-                            text = "Encontrar Especialistas",
+                            text = stringResource(R.string.find_specialists),
                             color = Color.White,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            text = "Fechar",
+                            text = stringResource(R.string.close),
                             color = Color.White.copy(alpha = 0.8f),
                             fontSize = 14.sp,
                             modifier = Modifier.clickable { onNavigateBack() }
@@ -80,7 +83,7 @@ fun DoctorListScreen(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("Buscar por nome, CRM ou especialidade...", color = Color.Gray, fontSize = 13.sp) },
+                        placeholder = { Text(stringResource(R.string.search_doctor_filter_placeholder), color = Color.Gray, fontSize = 13.sp) },
                         modifier = Modifier.fillMaxWidth(),
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color.Gray) },
                         shape = RoundedCornerShape(12.dp),
@@ -95,7 +98,7 @@ fun DoctorListScreen(
         },
         bottomBar = {
             PatientBottomNavigation(
-                selectedTab = "Especialistas",
+                selectedTab = stringResource(R.string.tab_specialists),
                 onNavigateToHome = onNavigateToHome,
                 onNavigateToSearchDoctors = { },
                 onNavigateToHistory = onNavigateToHistory,
@@ -122,7 +125,7 @@ fun DoctorListScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (doctors.isEmpty()) "Nenhum médico cadastrado na plataforma ainda." else "Nenhum médico encontrado com estes filtros.",
+                        text = if (doctors.isEmpty()) stringResource(R.string.no_doctors_registered) else stringResource(R.string.no_doctors_found_filters),
                         color = Color.Gray,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center
@@ -145,7 +148,8 @@ fun DoctorListScreen(
 
 @Composable
 fun SpecialtyFilters(selected: String, onSelect: (String) -> Unit) {
-    val specialties = listOf("Todos") + SPECIALTIES_LIST.filter { it != "Outras" }
+    val allSpecialtyText = stringResource(R.string.all)
+    val specialties = listOf(allSpecialtyText) + SPECIALTIES_LIST.filter { it != "Outras" }
     
     LazyRow(
         modifier = Modifier
@@ -197,7 +201,7 @@ fun DoctorCard(doctor: Doctor, onClick: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = doctor.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF1E293B))
                 Text(text = doctor.mainSpecialty, fontSize = 13.sp, color = Color(0xFF64748B))
-                Text(text = "CRM: ${doctor.crm}", fontSize = 12.sp, color = Color(0xFF94A3B8))
+                Text(text = stringResource(R.string.crm_prefix, doctor.crm), fontSize = 12.sp, color = Color(0xFF94A3B8))
                 
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                     Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFACC15), modifier = Modifier.size(14.dp))

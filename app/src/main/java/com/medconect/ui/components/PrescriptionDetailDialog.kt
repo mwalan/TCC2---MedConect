@@ -9,9 +9,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.R
 import com.medconect.data.model.ClinicalRecord
 import com.medconect.ui.theme.TealPrimary
 
@@ -27,13 +29,13 @@ fun PrescriptionDetailDialog(
                 onClick = onDismiss,
                 colors = ButtonDefaults.buttonColors(containerColor = TealPrimary)
             ) {
-                Text("Fechar Receita")
+                Text(stringResource(R.string.close_prescription))
             }
         },
         title = {
             Column {
                 Text(
-                    text = "RECEITA MÉDICA DIGITAL",
+                    text = stringResource(R.string.digital_medical_prescription),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = TealPrimary
@@ -46,12 +48,12 @@ fun PrescriptionDetailDialog(
                     color = Color(0xFF1E293B)
                 )
                 Text(
-                    text = "Especialidade: ${record.doctorSpecialty}",
+                    text = stringResource(R.string.specialty_format, record.doctorSpecialty),
                     fontSize = 12.sp,
                     color = Color.Gray
                 )
                 Text(
-                    text = "Data de Emissão: ${record.date}",
+                    text = stringResource(R.string.issue_date_format, record.date),
                     fontSize = 12.sp,
                     color = Color.Gray
                 )
@@ -66,7 +68,7 @@ fun PrescriptionDetailDialog(
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = Color(0xFFE2E8F0))
                 
                 Text(
-                    text = "PRESCRIÇÃO / CONDUTAS MÉDICAS:",
+                    text = stringResource(R.string.prescription_medical_conducts),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B)
@@ -90,7 +92,7 @@ fun PrescriptionDetailDialog(
                 if (record.examsOrdered.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "SOLICITAÇÃO DE EXAMES:",
+                        text = stringResource(R.string.exam_requests_heading),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = TealPrimary
@@ -111,7 +113,7 @@ fun PrescriptionDetailDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "✓ Documento assinado digitalmente via MedConect.",
+                    text = stringResource(R.string.signed_digitally_disclaimer),
                     fontSize = 10.sp,
                     color = Color(0xFF166534),
                     fontWeight = FontWeight.Bold

@@ -14,11 +14,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.R
 import com.medconect.data.model.ClinicalRecord
 import com.medconect.ui.components.PrescriptionDetailDialog
 import com.medconect.ui.theme.MedConectTheme
@@ -59,10 +61,10 @@ fun PatientHistoryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Meu Histórico Clínico", fontSize = 18.sp, fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.my_clinical_history), fontSize = 18.sp, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -74,7 +76,7 @@ fun PatientHistoryScreen(
         },
         bottomBar = {
             PatientBottomNavigation(
-                selectedTab = "Histórico",
+                selectedTab = stringResource(R.string.tab_history),
                 onNavigateToHome = onNavigateToHome,
                 onNavigateToSearchDoctors = onNavigateToSearchDoctors,
                 onNavigateToHistory = { },
@@ -92,7 +94,7 @@ fun PatientHistoryScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Pesquisar por médico, data ou especialidade...", fontSize = 13.sp) },
+                placeholder = { Text(stringResource(R.string.search_history_placeholder), fontSize = 13.sp) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
@@ -112,7 +114,7 @@ fun PatientHistoryScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (records.isEmpty()) "Você ainda não possui nenhuma receita ou prontuário registrado." else "Nenhum prontuário encontrado com o filtro inserido.",
+                        text = if (records.isEmpty()) stringResource(R.string.no_records_registered) else stringResource(R.string.no_records_found_filter),
                         color = Color.Gray,
                         fontSize = 14.sp
                     )
@@ -155,6 +157,7 @@ fun ConsultationCardHeader(
     date: String,
     count: Int
 ) {
+    val recipeUnit = stringResource(if (count > 1) R.string.recipe_plural else R.string.recipe_singular)
     Surface(
         color = TealPrimary,
         shape = RoundedCornerShape(12.dp),
@@ -167,7 +170,7 @@ fun ConsultationCardHeader(
             Icon(Icons.Default.DateRange, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = "CONSULTA em $date", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(text = stringResource(R.string.consultation_on_date, date), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text(text = "$doctorName ($doctorSpecialty)", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
             Surface(
@@ -175,7 +178,7 @@ fun ConsultationCardHeader(
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text(
-                    text = "$count ${if (count > 1) "receitas" else "receita"}",
+                    text = "$count $recipeUnit",
                     color = Color.White,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
@@ -206,7 +209,7 @@ fun PrescriptionCardItem(
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
-                        text = "Receita $recipeIndex",
+                        text = stringResource(R.string.recipe_label, recipeIndex),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -222,7 +225,7 @@ fun PrescriptionCardItem(
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                     shape = RoundedCornerShape(6.dp)
                 ) {
-                    Text(text = "Ver Receita $recipeIndex", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(text = stringResource(R.string.view_recipe_label, recipeIndex), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -230,7 +233,7 @@ fun PrescriptionCardItem(
 
             if (record.prescriptionText.isNotBlank()) {
                 Text(
-                    text = "PRÉVIA:",
+                    text = stringResource(R.string.preview_label),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF64748B)
@@ -249,7 +252,7 @@ fun PrescriptionCardItem(
             if (record.examsOrdered.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Exames Solicitados: ${record.examsOrdered.joinToString(", ")}",
+                    text = stringResource(R.string.exams_ordered_format, record.examsOrdered.joinToString(", ")),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     color = TealPrimary

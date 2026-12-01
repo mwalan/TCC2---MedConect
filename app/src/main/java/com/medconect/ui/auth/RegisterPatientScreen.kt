@@ -11,10 +11,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.R
 import com.medconect.ui.components.MedConectButton
 import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
@@ -57,6 +59,13 @@ fun RegisterPatientScreen(
 
     val scrollState = rememberScrollState()
 
+    val errFillNameEmail = stringResource(R.string.error_fill_name_email)
+    val errInvalidEmail = stringResource(R.string.error_invalid_email)
+    val errPasswordMinLength = stringResource(R.string.error_password_min_length)
+    val errPasswordsDontMatch = stringResource(R.string.error_passwords_dont_match)
+    val errCpfDigits = stringResource(R.string.error_cpf_11_digits)
+    val errDateFormat = stringResource(R.string.error_birth_date_format)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -73,13 +82,13 @@ fun RegisterPatientScreen(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "MedConect",
+                    text = stringResource(R.string.app_name),
                     color = Color.White,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Prontuários & Consultas em Tempo Real",
+                    text = stringResource(R.string.subtitle_realtime_records),
                     color = Color.White.copy(alpha = 0.8f),
                     fontSize = 10.sp
                 )
@@ -94,14 +103,14 @@ fun RegisterPatientScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Cadastro Coletivo",
+                    text = stringResource(R.string.patient_registration_title),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B),
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = "Voltar",
+                    text = stringResource(R.string.back),
                     color = TealPrimary,
                     modifier = Modifier.clickable { onNavigateBack() }
                 )
@@ -129,7 +138,7 @@ fun RegisterPatientScreen(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it; localError = null },
-                label = { Text("Nome Completo") },
+                label = { Text(stringResource(R.string.full_name)) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isLoading
             )
@@ -139,7 +148,7 @@ fun RegisterPatientScreen(
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it; localError = null },
-                label = { Text("E-mail") },
+                label = { Text(stringResource(R.string.email)) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isLoading
             )
@@ -150,7 +159,7 @@ fun RegisterPatientScreen(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it; localError = null },
-                    label = { Text("Senha (mín. 6 caract.)") },
+                    label = { Text(stringResource(R.string.password_min_6)) },
                     modifier = Modifier.weight(1f),
                     visualTransformation = PasswordVisualTransformation(),
                     enabled = !isLoading
@@ -159,7 +168,7 @@ fun RegisterPatientScreen(
                 OutlinedTextField(
                     value = confirmPassword,
                     onValueChange = { confirmPassword = it; localError = null },
-                    label = { Text("Confirmar Senha") },
+                    label = { Text(stringResource(R.string.confirm_password)) },
                     modifier = Modifier.weight(1f),
                     visualTransformation = PasswordVisualTransformation(),
                     enabled = !isLoading
@@ -176,8 +185,8 @@ fun RegisterPatientScreen(
                         cpf = formatCpfOnComplete(digits)
                         localError = null 
                     },
-                    label = { Text("CPF") },
-                    placeholder = { Text("000.000.000-00") },
+                    label = { Text(stringResource(R.string.cpf)) },
+                    placeholder = { Text(stringResource(R.string.cpf_placeholder)) },
                     modifier = Modifier
                         .weight(1f)
                         .onFocusChanged { focusState ->
@@ -195,8 +204,8 @@ fun RegisterPatientScreen(
                         birthDate = formatDateOnComplete(digits)
                         localError = null 
                     },
-                    label = { Text("Data de Nascimento") },
-                    placeholder = { Text("dd/mm/aaaa") },
+                    label = { Text(stringResource(R.string.birth_date)) },
+                    placeholder = { Text(stringResource(R.string.date_placeholder)) },
                     modifier = Modifier
                         .weight(1f)
                         .onFocusChanged { focusState ->
@@ -214,8 +223,8 @@ fun RegisterPatientScreen(
                 OutlinedTextField(
                     value = height,
                     onValueChange = { height = it; localError = null },
-                    label = { Text("Altura (cm)") },
-                    placeholder = { Text("Ex: 175") },
+                    label = { Text(stringResource(R.string.height_cm)) },
+                    placeholder = { Text(stringResource(R.string.height_placeholder)) },
                     modifier = Modifier.weight(1f),
                     enabled = !isLoading
                 )
@@ -223,8 +232,8 @@ fun RegisterPatientScreen(
                 OutlinedTextField(
                     value = weight,
                     onValueChange = { weight = it; localError = null },
-                    label = { Text("Peso (kg)") },
-                    placeholder = { Text("Ex: 78.5") },
+                    label = { Text(stringResource(R.string.weight_kg)) },
+                    placeholder = { Text(stringResource(R.string.weight_placeholder)) },
                     modifier = Modifier.weight(1f),
                     enabled = !isLoading
                 )
@@ -236,29 +245,29 @@ fun RegisterPatientScreen(
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
             } else {
                 MedConectButton(
-                    text = "Concluir Cadastro",
+                    text = stringResource(R.string.complete_registration),
                     onClick = {
                         val cpfDigits = cpf.filter { it.isDigit() }
                         val dateDigits = birthDate.filter { it.isDigit() }
 
                         when {
                             name.isBlank() || email.isBlank() -> {
-                                localError = "Por favor, preencha o Nome e o E-mail."
+                                localError = errFillNameEmail
                             }
                             !email.contains("@") || !email.contains(".") -> {
-                                localError = "O e-mail digitado é inválido."
+                                localError = errInvalidEmail
                             }
                             password.length < 6 -> {
-                                localError = "A senha deve conter no mínimo 6 caracteres."
+                                localError = errPasswordMinLength
                             }
                             password != confirmPassword -> {
-                                localError = "A senha e a confirmação de senha não coincidem."
+                                localError = errPasswordsDontMatch
                             }
                             cpfDigits.length < 11 -> {
-                                localError = "O CPF deve conter exatamente 11 dígitos numéricos."
+                                localError = errCpfDigits
                             }
                             dateDigits.length < 8 -> {
-                                localError = "A data de nascimento deve estar no formato dd/mm/aaaa."
+                                localError = errDateFormat
                             }
                             else -> {
                                 localError = null

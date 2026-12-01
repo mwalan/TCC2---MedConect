@@ -15,11 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.R
 import com.medconect.data.model.ChatConnection
 import com.medconect.ui.doctor.DoctorBottomNavigation
 import com.medconect.ui.patient.PatientBottomNavigation
@@ -44,13 +46,15 @@ fun ChatListScreen(
         else it.unreadCountDoctor > 0 || it.hasUnread 
     }
 
+    val topBarTitle = stringResource(if (role == "Paciente") R.string.active_conversations else R.string.received_messages)
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (role == "Paciente") "Conversas Ativas" else "Mensagens Recebidas", fontSize = 18.sp, fontWeight = FontWeight.Bold) },
+                title = { Text(topBarTitle, fontSize = 18.sp, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -63,7 +67,7 @@ fun ChatListScreen(
         bottomBar = {
             if (role == "Paciente") {
                 PatientBottomNavigation(
-                    selectedTab = "Mensagens",
+                    selectedTab = stringResource(R.string.tab_messages),
                     hasUnreadMessages = hasUnreadOverall,
                     onNavigateToHome = onNavigateToHome,
                     onNavigateToSearchDoctors = onNavigateToSearchDoctors,
@@ -72,7 +76,7 @@ fun ChatListScreen(
                 )
             } else {
                 DoctorBottomNavigation(
-                    selectedTab = "Chats",
+                    selectedTab = stringResource(R.string.tab_chats),
                     hasUnreadMessages = hasUnreadOverall,
                     onNavigateToAgenda = onNavigateToAgenda,
                     onNavigateToPatients = onNavigateToPatients,
@@ -176,7 +180,7 @@ fun ChatListItem(chat: ChatConnection, role: String, onClick: () -> Unit) {
             
             if (role == "Médico") {
                 Text(
-                    text = "PACIENTE ATIVO",
+                    text = stringResource(R.string.active_patient_label),
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
                     color = TealPrimary,

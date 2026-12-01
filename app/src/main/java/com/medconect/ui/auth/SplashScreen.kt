@@ -9,11 +9,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
+import com.medconect.R
 import com.medconect.ui.components.MedConectButton
 import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
@@ -45,13 +47,13 @@ fun SplashScreen(
                     modifier = Modifier.size(64.dp)
                 )
                 Text(
-                    text = "MedConect",
+                    text = stringResource(R.string.app_name),
                     color = Color.White,
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Prontuários & Consultas em Tempo Real",
+                    text = stringResource(R.string.subtitle_realtime_records),
                     color = Color.White.copy(alpha = 0.8f),
                     fontSize = 12.sp
                 )
@@ -67,14 +69,14 @@ fun SplashScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Seja bem-vindo",
+                text = stringResource(R.string.welcome_title),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF1E293B)
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "A ponte segura entre médicos e pacientes. Agende consultas, converse em tempo real e acesse prontuários.",
+                text = stringResource(R.string.welcome_description),
                 fontSize = 14.sp,
                 color = Color(0xFF64748B),
                 textAlign = TextAlign.Center
@@ -90,13 +92,13 @@ fun SplashScreen(
                 .fillMaxWidth()
         ) {
             MedConectButton(
-                text = "Sou Paciente",
+                text = stringResource(R.string.im_patient),
                 onClick = onSelectPatient,
                 containerColor = TealPrimary
             )
             Spacer(modifier = Modifier.height(16.dp))
             MedConectButton(
-                text = "Sou Médico",
+                text = stringResource(R.string.im_doctor),
                 onClick = onSelectDoctor,
                 containerColor = Color(0xFF1E293B)
             )

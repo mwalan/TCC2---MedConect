@@ -11,11 +11,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.R
 import com.medconect.ui.components.MedConectButton
 import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
@@ -48,13 +50,13 @@ fun LoginScreen(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "MedConect",
+                    text = stringResource(R.string.app_name),
                     color = Color.White,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Prontuários & Consultas em Tempo Real",
+                    text = stringResource(R.string.subtitle_realtime_records),
                     color = Color.White.copy(alpha = 0.8f),
                     fontSize = 11.sp
                 )
@@ -71,14 +73,14 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Acesso como $role",
+                    text = stringResource(R.string.access_as_role, role),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B),
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = "Voltar",
+                    text = stringResource(R.string.back),
                     color = TealPrimary,
                     modifier = Modifier.clickable { onNavigateBack() }
                 )
@@ -98,7 +100,7 @@ fun LoginScreen(
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = { Text("Email Cadastrado") },
+                label = { Text(stringResource(R.string.registered_email)) },
                 modifier = Modifier.fillMaxWidth(),
                 leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
                 enabled = !isLoading
@@ -109,7 +111,7 @@ fun LoginScreen(
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("Senha de Acesso") },
+                label = { Text(stringResource(R.string.access_password)) },
                 modifier = Modifier.fillMaxWidth(),
                 leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
                 visualTransformation = PasswordVisualTransformation(),
@@ -119,7 +121,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Esqueci minha senha",
+                text = stringResource(R.string.forgot_password),
                 color = TealPrimary,
                 fontSize = 12.sp,
                 modifier = Modifier.align(Alignment.End).clickable { /* TODO */ }
@@ -131,7 +133,7 @@ fun LoginScreen(
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
             } else {
                 MedConectButton(
-                    text = "Entrar no Aplicativo",
+                    text = stringResource(R.string.enter_app),
                     onClick = { onLogin(email, password) },
                     containerColor = TealPrimary
                 )
@@ -144,13 +146,13 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Não possui uma conta?",
+                    text = stringResource(R.string.dont_have_account),
                     color = Color(0xFF64748B),
                     fontSize = 14.sp
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Criar Novo Cadastro de $role",
+                    text = stringResource(R.string.create_new_registration_role, role),
                     color = TealPrimary,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable { onNavigateToRegister() }

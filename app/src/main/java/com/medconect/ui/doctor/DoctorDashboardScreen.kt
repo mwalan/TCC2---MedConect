@@ -22,10 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.R
 import com.medconect.data.model.ALL_24H_SLOTS
 import com.medconect.data.model.ALL_WEEK_DAYS
 import com.medconect.data.model.Appointment
@@ -39,7 +41,7 @@ import com.medconect.ui.theme.TealPrimary
 fun DoctorDashboardScreen(
     doctor: Doctor,
     appointments: List<Appointment> = emptyList(),
-    selectedTab: String = "Agenda",
+    selectedTab: String = stringResource(R.string.tab_schedule),
     onLogout: () -> Unit = {},
     onLinkCalendar: () -> Unit = {},
     onSaveSchedule: (List<String>, List<String>) -> Unit = { _, _ -> },
@@ -54,6 +56,7 @@ fun DoctorDashboardScreen(
     onCancelAppointment: (Appointment) -> Unit = {}
 ) {
     var showScheduleConfig by remember { mutableStateOf(false) }
+    val tabConfigApi = stringResource(R.string.tab_config_api)
 
     Scaffold(
         bottomBar = { 
@@ -89,7 +92,7 @@ fun DoctorDashboardScreen(
             }
 
             // Painel de Configuração de Grade de Dias e Horários (24h) do Médico
-            if (showScheduleConfig || selectedTab == "Config. API") {
+            if (showScheduleConfig || selectedTab == tabConfigApi) {
                 item {
                     ScheduleConfigCard(
                         currentDays = if (doctor.availableDays.isNotEmpty()) doctor.availableDays else ALL_WEEK_DAYS,
@@ -118,7 +121,7 @@ fun DoctorDashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "AGENDA DE HOJE & AMANHÃ",
+                        text = stringResource(R.string.today_tomorrow_agenda),
                         color = Color.White.copy(alpha = 0.7f),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -129,7 +132,7 @@ fun DoctorDashboardScreen(
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
-                            text = "${appointments.size} agendados",
+                            text = stringResource(R.string.appointments_count_format, appointments.size),
                             color = Color.White,
                             fontSize = 10.sp,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
@@ -173,13 +176,13 @@ fun ScheduleConfigCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "1. Dias da Semana de Atendimento",
+                text = stringResource(R.string.week_days_heading),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 color = Color(0xFF1E293B)
             )
             Text(
-                text = "Selecione os dias da semana em que você realiza consultas:",
+                text = stringResource(R.string.week_days_subtitle),
                 fontSize = 12.sp,
                 color = Color(0xFF64748B),
                 modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
@@ -216,13 +219,13 @@ fun ScheduleConfigCard(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "2. Horários de Atendimento (Cobertura 24 Horas)",
+                text = stringResource(R.string.hours_24h_heading),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 color = Color(0xFF1E293B)
             )
             Text(
-                text = "Marque os horários das 24 horas em que você estará disponível:",
+                text = stringResource(R.string.hours_24h_subtitle),
                 fontSize = 12.sp,
                 color = Color(0xFF64748B),
                 modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
@@ -267,7 +270,7 @@ fun ScheduleConfigCard(
             ) {
                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Salvar Grade e Dias de Atendimento", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.save_schedule_grid), fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -275,6 +278,9 @@ fun ScheduleConfigCard(
 
 @Composable
 fun DoctorHeader(doctor: Doctor, onLogout: () -> Unit) {
+    val statusColor = if (doctor.isGoogleCalendarConnected) Color(0xFF22C55E) else Color.Gray
+    val statusText = stringResource(if (doctor.isGoogleCalendarConnected) R.string.calendar_synced else R.string.calendar_not_connected)
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -295,18 +301,16 @@ fun DoctorHeader(doctor: Doctor, onLogout: () -> Unit) {
             
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = doctor.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Text(text = "CRM: ${doctor.crm} • ${doctor.mainSpecialty}", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+                Text(text = stringResource(R.string.doctor_header_info, doctor.crm, doctor.mainSpecialty), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val statusColor = if (doctor.isGoogleCalendarConnected) Color(0xFF22C55E) else Color.Gray
-                    val statusText = if (doctor.isGoogleCalendarConnected) "Sincronizada" else "Não conectada"
                     Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(statusColor))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(text = "Google Agenda: $statusText", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
+                    Text(text = stringResource(R.string.google_calendar_status, statusText), color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
                 }
             }
             
             IconButton(onClick = onLogout) {
-                Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Sair", tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = stringResource(R.string.logout), tint = Color.White)
             }
         }
     }
@@ -326,11 +330,11 @@ fun DoctorQuickFilters(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        DoctorFilterItem("Hoje", Icons.Default.DateRange, isSelected = true)
-        DoctorFilterItem("Pacientes", Icons.Default.Person, onClick = onNavigateToPatients)
-        DoctorFilterItem("Chats", Icons.Default.Email, onClick = onNavigateToChats)
+        DoctorFilterItem(stringResource(R.string.filter_today), Icons.Default.DateRange, isSelected = true)
+        DoctorFilterItem(stringResource(R.string.tab_patients), Icons.Default.Person, onClick = onNavigateToPatients)
+        DoctorFilterItem(stringResource(R.string.tab_chats), Icons.Default.Email, onClick = onNavigateToChats)
         DoctorFilterItem(
-            label = "Grade Horários",
+            label = stringResource(R.string.schedule_grid),
             icon = Icons.Default.Settings,
             onClick = onOpenConfig
         )
@@ -355,8 +359,8 @@ fun LinkCalendarCard(onLink: () -> Unit) {
             Icon(Icons.Default.DateRange, contentDescription = null, tint = Color.White)
             Spacer(modifier = Modifier.width(12.dp))
             Column {
-                Text(text = "Linkar Google Agenda", color = Color.White, fontWeight = FontWeight.Bold)
-                Text(text = "Sincronize seus horários pessoais para evitar conflitos.", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
+                Text(text = stringResource(R.string.link_google_calendar), color = Color.White, fontWeight = FontWeight.Bold)
+                Text(text = stringResource(R.string.link_calendar_subtitle), color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
             }
         }
     }
@@ -405,10 +409,10 @@ fun DoctorAppointmentRow(
                     Text(text = appointment.patientName, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF1E293B))
                     
                     val statusText = when(appointment.status) {
-                        AppointmentStatus.PENDING -> "Consulta Pendente de Confirmação"
-                        AppointmentStatus.CONFIRMED -> "Presença Confirmada"
-                        AppointmentStatus.COMPLETED -> "Consulta Finalizada"
-                        AppointmentStatus.CANCELLED -> "Consulta Cancelada"
+                        AppointmentStatus.PENDING -> stringResource(R.string.status_appointment_pending)
+                        AppointmentStatus.CONFIRMED -> stringResource(R.string.status_presence_confirmed)
+                        AppointmentStatus.COMPLETED -> stringResource(R.string.status_appointment_completed)
+                        AppointmentStatus.CANCELLED -> stringResource(R.string.status_appointment_cancelled)
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -439,7 +443,7 @@ fun DoctorAppointmentRow(
                     ) {
                         Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Atender", fontSize = 11.sp)
+                        Text(stringResource(R.string.attend), fontSize = 11.sp)
                     }
                 }
             }
@@ -448,7 +452,7 @@ fun DoctorAppointmentRow(
             
             Row(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Abrir Chat",
+                    text = stringResource(R.string.open_chat),
                     color = Color(0xFF6366F1),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -458,7 +462,7 @@ fun DoctorAppointmentRow(
                 if (appointment.status == AppointmentStatus.PENDING) {
                     Spacer(modifier = Modifier.width(16.dp))
                     Text(
-                        text = "Confirmar",
+                        text = stringResource(R.string.confirm),
                         color = Color(0xFF22C55E),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -469,7 +473,7 @@ fun DoctorAppointmentRow(
                 if (appointment.status != AppointmentStatus.COMPLETED && appointment.status != AppointmentStatus.CANCELLED) {
                     Spacer(modifier = Modifier.width(16.dp))
                     Text(
-                        text = "Concluir",
+                        text = stringResource(R.string.complete),
                         color = TealPrimary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -477,7 +481,7 @@ fun DoctorAppointmentRow(
                     )
                     Spacer(modifier = Modifier.width(16.dp))
                     Text(
-                        text = "Cancelar",
+                        text = stringResource(R.string.cancel),
                         color = Color(0xFFEF4444),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -491,32 +495,37 @@ fun DoctorAppointmentRow(
 
 @Composable
 fun DoctorBottomNavigation(
-    selectedTab: String = "Agenda",
+    selectedTab: String = stringResource(R.string.tab_schedule),
     hasUnreadMessages: Boolean = false,
     onNavigateToAgenda: () -> Unit = {},
     onNavigateToPatients: () -> Unit = {},
     onNavigateToChats: () -> Unit = {},
     onNavigateToConfig: () -> Unit = {}
 ) {
+    val tabAgenda = stringResource(R.string.tab_schedule)
+    val tabPatients = stringResource(R.string.tab_patients)
+    val tabChats = stringResource(R.string.tab_chats)
+    val tabConfigApi = stringResource(R.string.tab_config_api)
+
     NavigationBar(
         containerColor = Color.White,
         tonalElevation = 8.dp
     ) {
         NavigationBarItem(
-            selected = selectedTab == "Agenda",
+            selected = selectedTab == tabAgenda,
             onClick = onNavigateToAgenda,
             icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
-            label = { Text("Agenda") },
+            label = { Text(tabAgenda) },
             colors = NavigationBarItemDefaults.colors(selectedIconColor = Color(0xFF6366F1), selectedTextColor = Color(0xFF6366F1))
         )
         NavigationBarItem(
-            selected = selectedTab == "Pacientes",
+            selected = selectedTab == tabPatients,
             onClick = onNavigateToPatients,
             icon = { Icon(Icons.Default.Person, contentDescription = null) },
-            label = { Text("Pacientes") }
+            label = { Text(tabPatients) }
         )
         NavigationBarItem(
-            selected = selectedTab == "Chats",
+            selected = selectedTab == tabChats,
             onClick = onNavigateToChats,
             icon = {
                 BadgedBox(
@@ -534,13 +543,13 @@ fun DoctorBottomNavigation(
                     Icon(Icons.Default.Email, contentDescription = null)
                 }
             },
-            label = { Text("Chats") }
+            label = { Text(tabChats) }
         )
         NavigationBarItem(
-            selected = selectedTab == "Config. API",
+            selected = selectedTab == tabConfigApi,
             onClick = onNavigateToConfig,
             icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-            label = { Text("Config. API") }
+            label = { Text(tabConfigApi) }
         )
     }
 }

@@ -81,10 +81,13 @@ fun NavGraph(navController: NavHostController) {
                     authViewModel.resetState()
                 }
             }
+            val errState = state as? AuthViewModel.AuthState.Error
+            val errorMsg = errState?.let { androidx.compose.ui.res.stringResource(id = it.messageResId) }
+
             LoginScreen(
                 role = "Paciente",
                 isLoading = state is AuthViewModel.AuthState.Loading,
-                errorMessage = (state as? AuthViewModel.AuthState.Error)?.message,
+                errorMessage = errorMsg,
                 onLogin = { email, password -> authViewModel.login(email, password, "Paciente") },
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToRegister = { navController.navigate(Screen.RegisterPatient.route) }
@@ -103,10 +106,13 @@ fun NavGraph(navController: NavHostController) {
                     authViewModel.resetState()
                 }
             }
+            val errState = state as? AuthViewModel.AuthState.Error
+            val errorMsg = errState?.let { androidx.compose.ui.res.stringResource(id = it.messageResId) }
+
             LoginScreen(
                 role = "Médico",
                 isLoading = state is AuthViewModel.AuthState.Loading,
-                errorMessage = (state as? AuthViewModel.AuthState.Error)?.message,
+                errorMessage = errorMsg,
                 onLogin = { email, password -> authViewModel.login(email, password, "Médico") },
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToRegister = { navController.navigate(Screen.RegisterDoctor.route) }
@@ -122,9 +128,12 @@ fun NavGraph(navController: NavHostController) {
                     navController.popBackStack()
                 }
             }
+            val errState = state as? AuthViewModel.AuthState.Error
+            val errorMsg = errState?.let { androidx.compose.ui.res.stringResource(id = it.messageResId) }
+
             RegisterPatientScreen(
                 isLoading = state is AuthViewModel.AuthState.Loading,
-                errorMessage = (state as? AuthViewModel.AuthState.Error)?.message,
+                errorMessage = errorMsg,
                 onRegister = { name, email, pass, cpf, birth, h, w -> 
                     val calculatedAge = com.medconect.utils.DateUtils.calculateAge(birth)
                     val patient = Patient(name = name, email = email, cpf = cpf, birthDate = birth, age = calculatedAge, height = h, weight = w)
@@ -143,9 +152,12 @@ fun NavGraph(navController: NavHostController) {
                     navController.popBackStack()
                 }
             }
+            val errState = state as? AuthViewModel.AuthState.Error
+            val errorMsg = errState?.let { androidx.compose.ui.res.stringResource(id = it.messageResId) }
+
             RegisterDoctorScreen(
                 isLoading = state is AuthViewModel.AuthState.Loading,
-                errorMessage = (state as? AuthViewModel.AuthState.Error)?.message,
+                errorMessage = errorMsg,
                 onRegister = { name, email, crm, pass, spec, edu -> 
                     val doctor = Doctor(name = name, email = email, crm = crm, mainSpecialty = spec, education = edu)
                     authViewModel.registerDoctor(doctor, pass)

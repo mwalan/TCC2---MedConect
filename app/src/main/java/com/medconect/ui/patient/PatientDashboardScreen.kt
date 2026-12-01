@@ -18,10 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.R
 import com.medconect.data.model.Appointment
 import com.medconect.data.model.AppointmentStatus
 import com.medconect.data.model.Patient
@@ -34,7 +36,7 @@ import com.medconect.utils.DateUtils
 fun PatientDashboardScreen(
     patient: Patient,
     appointments: List<Appointment> = emptyList(),
-    selectedTab: String = "Início",
+    selectedTab: String = stringResource(R.string.tab_home),
     onSearch: (String) -> Unit = {},
     onConfirmPresence: (String) -> Unit = {},
     onCancelAppointment: (Appointment) -> Unit = {},
@@ -45,7 +47,9 @@ fun PatientDashboardScreen(
 ) {
     var cancellationError by remember { mutableStateOf<String?>(null) }
 
-    // Filtra APENAS consultas futuras e ativas (Remove consultas passadas, concluídas ou canceladas da Landing Page)
+    val cancelBlockedPrefix = stringResource(R.string.cancellation_blocked_message, "", "")
+
+    // Filtra APENAS consultas futuras e ativas
     val upcomingActiveAppointments = remember(appointments) {
         appointments.filter { appt ->
             (appt.status == AppointmentStatus.PENDING || appt.status == AppointmentStatus.CONFIRMED) &&
@@ -105,7 +109,7 @@ fun PatientDashboardScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             IconButton(onClick = { cancellationError = null }) {
-                                Icon(Icons.Default.Close, contentDescription = "Fechar", tint = Color(0xFF991B1B), modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close), tint = Color(0xFF991B1B), modifier = Modifier.size(16.dp))
                             }
                         }
                     }
@@ -126,12 +130,12 @@ fun PatientDashboardScreen(
                 )
             }
 
-            // Próxima Consulta em Destaque (Seleciona a próxima consulta ativa mais próxima)
+            // Próxima Consulta em Destaque
             val nextAppointment = upcomingActiveAppointments.firstOrNull()
 
             if (nextAppointment != null) {
                 item {
-                    SectionHeader("PRÓXIMA CONSULTA EM DESTAQUE", Icons.Default.DateRange)
+                    SectionHeader(stringResource(R.string.next_appointment_featured), Icons.Default.DateRange)
                     NextAppointmentCard(
                         appointment = nextAppointment,
                         onOpenChat = onNavigateToMessages,
@@ -150,7 +154,7 @@ fun PatientDashboardScreen(
 
             // Lista de Consultas Futuras
             item {
-                SectionHeader("PRÓXIMOS COMPROMISSOS AGENDADOS", Icons.AutoMirrored.Filled.List)
+                SectionHeader(stringResource(R.string.upcoming_appointments_scheduled), Icons.AutoMirrored.Filled.List)
             }
 
             if (upcomingActiveAppointments.isEmpty()) {
@@ -162,7 +166,7 @@ fun PatientDashboardScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Você não possui consultas futuras agendadas.\nUse 'Buscar Médicos' para agendar uma consulta.",
+                            text = stringResource(R.string.no_upcoming_appointments),
                             color = Color.Gray,
                             fontSize = 13.sp,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -217,12 +221,12 @@ fun PatientHeader(patient: Patient, onLogout: () -> Unit) {
             
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = patient.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Text(text = "CPF: ${patient.cpf} • $displayAge anos", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
-                Text(text = "Altura: ${patient.height}cm  Peso: ${patient.weight}kg", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                Text(text = stringResource(R.string.patient_profile_subtitle, patient.cpf, displayAge), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                Text(text = stringResource(R.string.patient_profile_metrics, patient.height, patient.weight), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
             }
             
             IconButton(onClick = onLogout) {
-                Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Sair", tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = stringResource(R.string.logout), tint = Color.White)
             }
         }
     }
@@ -234,7 +238,7 @@ fun SearchBar(onSearch: (String) -> Unit) {
     OutlinedTextField(
         value = "",
         onValueChange = onSearch,
-        placeholder = { Text("Buscar profissionais ou especialidades...", fontSize = 14.sp) },
+        placeholder = { Text(stringResource(R.string.search_doctors_placeholder), fontSize = 14.sp) },
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp),
@@ -261,9 +265,9 @@ fun QuickActions(
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        ActionItem("Buscar Médicos", Icons.Default.Search, onSearchDoctors)
-        ActionItem("Meu Histórico", Icons.Default.Refresh, onHistory)
-        ActionItem("Mensagens", Icons.Default.Email, onMessages)
+        ActionItem(stringResource(R.string.search_doctors), Icons.Default.Search, onSearchDoctors)
+        ActionItem(stringResource(R.string.my_history), Icons.Default.Refresh, onHistory)
+        ActionItem(stringResource(R.string.tab_messages), Icons.Default.Email, onMessages)
     }
 }
 
@@ -357,7 +361,7 @@ fun NextAppointmentCard(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
                 ) {
                     Text(
-                        text = "✓ Presença Confirmada pelo Paciente",
+                        text = stringResource(R.string.presence_confirmed_patient),
                         color = Color.White,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -374,7 +378,7 @@ fun NextAppointmentCard(
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22C55E)),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text(text = "Confirmar Presença", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(text = stringResource(R.string.confirm_presence), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                 }
@@ -385,7 +389,7 @@ fun NextAppointmentCard(
                     colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.2f)),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text(text = "Chat", color = Color.White, fontSize = 11.sp)
+                    Text(text = stringResource(R.string.chat), color = Color.White, fontSize = 11.sp)
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(
@@ -394,7 +398,7 @@ fun NextAppointmentCard(
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text(text = "Cancelar", color = Color.White, fontSize = 11.sp)
+                    Text(text = stringResource(R.string.cancel), color = Color.White, fontSize = 11.sp)
                 }
             }
         }
@@ -431,11 +435,11 @@ fun AppointmentRow(
                 }
                 
                 val statusText = when {
-                    appointment.status == AppointmentStatus.CANCELLED -> "Cancelada"
-                    appointment.status == AppointmentStatus.COMPLETED -> "Concluída"
-                    appointment.status == AppointmentStatus.CONFIRMED -> "Presença Confirmada"
-                    isPast -> "Passada"
-                    else -> "Pendente"
+                    appointment.status == AppointmentStatus.CANCELLED -> stringResource(R.string.status_cancelled)
+                    appointment.status == AppointmentStatus.COMPLETED -> stringResource(R.string.status_completed)
+                    appointment.status == AppointmentStatus.CONFIRMED -> stringResource(R.string.status_presence_confirmed)
+                    isPast -> stringResource(R.string.status_past)
+                    else -> stringResource(R.string.status_pending)
                 }
 
                 Surface(
@@ -468,7 +472,7 @@ fun AppointmentRow(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     if (appointment.status == AppointmentStatus.PENDING) {
                         Text(
-                            text = "Confirmar Presença",
+                            text = stringResource(R.string.confirm_presence),
                             color = TealPrimary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -478,7 +482,7 @@ fun AppointmentRow(
                         )
                     }
                     Text(
-                        text = "Cancelar",
+                        text = stringResource(R.string.cancel),
                         color = Color(0xFFEF4444),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -492,7 +496,7 @@ fun AppointmentRow(
 
 @Composable
 fun PatientBottomNavigation(
-    selectedTab: String = "Início",
+    selectedTab: String = stringResource(R.string.tab_home),
     hasUnreadMessages: Boolean = false,
     onNavigateToHome: () -> Unit = {},
     onNavigateToSearchDoctors: () -> Unit = {},
@@ -504,26 +508,26 @@ fun PatientBottomNavigation(
         tonalElevation = 8.dp
     ) {
         NavigationBarItem(
-            selected = selectedTab == "Início",
+            selected = selectedTab == stringResource(R.string.tab_home),
             onClick = onNavigateToHome,
             icon = { Icon(Icons.Default.Home, contentDescription = null) },
-            label = { Text("Início") },
+            label = { Text(stringResource(R.string.tab_home)) },
             colors = NavigationBarItemDefaults.colors(selectedIconColor = TealPrimary, selectedTextColor = TealPrimary)
         )
         NavigationBarItem(
-            selected = selectedTab == "Especialistas",
+            selected = selectedTab == stringResource(R.string.tab_specialists),
             onClick = onNavigateToSearchDoctors,
             icon = { Icon(Icons.Default.Search, contentDescription = null) },
-            label = { Text("Especialistas") }
+            label = { Text(stringResource(R.string.tab_specialists)) }
         )
         NavigationBarItem(
-            selected = selectedTab == "Histórico",
+            selected = selectedTab == stringResource(R.string.tab_history),
             onClick = onNavigateToHistory,
             icon = { Icon(Icons.Default.Refresh, contentDescription = null) },
-            label = { Text("Histórico") }
+            label = { Text(stringResource(R.string.tab_history)) }
         )
         NavigationBarItem(
-            selected = selectedTab == "Mensagens",
+            selected = selectedTab == stringResource(R.string.tab_messages),
             onClick = onNavigateToMessages,
             icon = {
                 BadgedBox(
@@ -541,7 +545,7 @@ fun PatientBottomNavigation(
                     Icon(Icons.Default.Email, contentDescription = null)
                 }
             },
-            label = { Text("Mensagens") }
+            label = { Text(stringResource(R.string.tab_messages)) }
         )
     }
 }

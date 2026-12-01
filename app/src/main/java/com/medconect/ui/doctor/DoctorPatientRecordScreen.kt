@@ -15,12 +15,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.R
 import com.medconect.data.model.ClinicalRecord
 import com.medconect.data.model.Patient
 import com.medconect.ui.components.PrescriptionDetailDialog
@@ -55,13 +57,13 @@ fun DoctorPatientRecordScreen(
             TopAppBar(
                 title = { 
                     Column {
-                        Text("PRONTUÁRIO (VISÃO MÉDICA)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.LightGray)
+                        Text(stringResource(R.string.medical_record_view_title), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.LightGray)
                         Text(patient.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 },
                 actions = {
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Default.Close, contentDescription = "Fechar", tint = Color.White)
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close), tint = Color.White)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF1E293B))
@@ -79,7 +81,7 @@ fun DoctorPatientRecordScreen(
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null)
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Nova Receita")
+                    Text(stringResource(R.string.new_prescription))
                 }
                 
                 Button(
@@ -89,7 +91,7 @@ fun DoctorPatientRecordScreen(
                 ) {
                     Icon(Icons.Default.Email, contentDescription = null)
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Abrir Chat")
+                    Text(stringResource(R.string.open_chat))
                 }
             }
         },
@@ -109,7 +111,7 @@ fun DoctorPatientRecordScreen(
             // Histórico de Condutas
             item {
                 Text(
-                    text = "HISTÓRICO DE CONDUTAS E RECEITAS EMITIDAS",
+                    text = stringResource(R.string.conducts_history_heading),
                     modifier = Modifier.padding(16.dp),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -124,7 +126,7 @@ fun DoctorPatientRecordScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Você ainda não registrou nenhuma conduta para este paciente. Use 'Nova Receita' para iniciar.",
+                            text = stringResource(R.string.no_conducts_registered),
                             color = Color.LightGray,
                             fontSize = 14.sp,
                             textAlign = TextAlign.Center
@@ -134,33 +136,7 @@ fun DoctorPatientRecordScreen(
             } else {
                 groupedConsultations.forEach { (date, recordsInDate) ->
                     item {
-                        Surface(
-                            color = Color(0xFF1E293B),
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Default.DateRange, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "CONSULTA — $date",
-                                    color = Color.White,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text(
-                                    text = "${recordsInDate.size} ${if (recordsInDate.size > 1) "receitas" else "receita"}",
-                                    color = Color.White.copy(alpha = 0.8f),
-                                    fontSize = 11.sp
-                                )
-                            }
-                        }
+                        ConsultationHeaderRow(date = date, count = recordsInDate.size)
                     }
 
                     itemsIndexed(recordsInDate) { index, record ->
@@ -184,7 +160,7 @@ fun DoctorPatientRecordScreen(
                         Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF854D0E), modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Restrição de Visão Clínica: Os prontuários gerados por outros médicos para este paciente estão ocultados para conformidade com a Lei de Prontuários Eletrônicos (Sigilo Profissional).",
+                            text = stringResource(R.string.lgpd_disclaimer),
                             fontSize = 10.sp,
                             color = Color(0xFF854D0E)
                         )
@@ -192,6 +168,38 @@ fun DoctorPatientRecordScreen(
                 }
                 Spacer(modifier = Modifier.height(80.dp)) // Espaço para os FABs
             }
+        }
+    }
+}
+
+@Composable
+fun ConsultationHeaderRow(date: String, count: Int) {
+    val recipeUnit = stringResource(if (count > 1) R.string.recipe_plural else R.string.recipe_singular)
+    Surface(
+        color = Color(0xFF1E293B),
+        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.DateRange, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.consultation_dash_date, date),
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = "$count $recipeUnit",
+                color = Color.White.copy(alpha = 0.8f),
+                fontSize = 11.sp
+            )
         }
     }
 }
@@ -210,12 +218,12 @@ fun PatientMiniDataCard(patient: Patient) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
-                Text(text = "Idade: $displayAge anos", fontSize = 12.sp, color = Color.Gray)
-                Text(text = "Altura: ${patient.height} cm", fontSize = 12.sp, color = Color.Gray)
+                Text(text = stringResource(R.string.age_format, displayAge), fontSize = 12.sp, color = Color.Gray)
+                Text(text = stringResource(R.string.height_cm_format, patient.height), fontSize = 12.sp, color = Color.Gray)
             }
             Column {
-                Text(text = "CPF: ${patient.cpf}", fontSize = 12.sp, color = Color.Gray)
-                Text(text = "Peso: ${patient.weight} kg", fontSize = 12.sp, color = Color.Gray)
+                Text(text = stringResource(R.string.cpf_format, patient.cpf), fontSize = 12.sp, color = Color.Gray)
+                Text(text = stringResource(R.string.weight_kg_format, patient.weight), fontSize = 12.sp, color = Color.Gray)
             }
         }
     }
@@ -242,7 +250,7 @@ fun DoctorRecordCardItem(
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
-                        text = "Receita $recipeIndex",
+                        text = stringResource(R.string.recipe_label, recipeIndex),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -259,7 +267,7 @@ fun DoctorRecordCardItem(
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
-                        text = "Ver Receita $recipeIndex",
+                        text = stringResource(R.string.view_recipe_label, recipeIndex),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -269,7 +277,7 @@ fun DoctorRecordCardItem(
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = Color(0xFFF1F5F9))
 
             Text(
-                text = "PRÉVIA DA RECEITA:",
+                text = stringResource(R.string.prescription_preview_label),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF64748B)
@@ -287,7 +295,7 @@ fun DoctorRecordCardItem(
             if (record.examsOrdered.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Exames Solicitados: ${record.examsOrdered.joinToString(", ")}",
+                    text = stringResource(R.string.exams_ordered_format, record.examsOrdered.joinToString(", ")),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = TealPrimary

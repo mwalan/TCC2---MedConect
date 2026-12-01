@@ -36,8 +36,25 @@ class AuthRepository @Inject constructor(
         auth.signOut()
     }
 
+    suspend fun checkCpfExists(cpf: String): Boolean {
+        return try {
+            val snapshot = firestore.collection("patients")
+                .whereEqualTo("cpf", cpf)
+                .get()
+                .await()
+            !snapshot.isEmpty
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     suspend fun registerPatient(patient: Patient, password: String): Result<Unit> {
         return try {
+            val cpfExists = checkCpfExists(patient.cpf)
+            if (cpfExists) {
+                return Result.failure(Exception("Este CPF já está cadastrado no sistema."))
+            }
+
             val result = auth.createUserWithEmailAndPassword(patient.email, password).await()
             val uid = result.user?.uid ?: return Result.failure(Exception("Não foi possível obter o ID do usuário gerado."))
             val finalPatient = patient.copy(id = uid)

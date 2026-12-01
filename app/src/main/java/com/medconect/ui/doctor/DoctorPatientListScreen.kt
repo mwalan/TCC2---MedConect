@@ -17,11 +17,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.R
 import com.medconect.data.model.Patient
 import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
@@ -50,24 +52,24 @@ fun DoctorPatientListScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = onNavigateBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Color.White)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = Color.White)
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "BUSCA DE PACIENTES",
+                                text = stringResource(R.string.patient_search_subtitle_header),
                                 color = Color.LightGray,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Seu Histórico de Pacientes",
+                                text = stringResource(R.string.patient_history_heading),
                                 color = Color.White,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                         Text(
-                            text = "Voltar",
+                            text = stringResource(R.string.back),
                             color = Color.White.copy(alpha = 0.8f),
                             fontSize = 14.sp,
                             modifier = Modifier.clickable { onNavigateBack() }
@@ -79,7 +81,7 @@ fun DoctorPatientListScreen(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("Pesquisar paciente pelo nome ou CPF...", color = Color.Gray, fontSize = 13.sp) },
+                        placeholder = { Text(stringResource(R.string.search_patient_placeholder), color = Color.Gray, fontSize = 13.sp) },
                         modifier = Modifier.fillMaxWidth(),
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color.Gray) },
                         shape = RoundedCornerShape(12.dp),
@@ -94,7 +96,7 @@ fun DoctorPatientListScreen(
         },
         bottomBar = {
             DoctorBottomNavigation(
-                selectedTab = "Pacientes",
+                selectedTab = stringResource(R.string.tab_patients),
                 onNavigateToAgenda = onNavigateToAgenda,
                 onNavigateToPatients = { },
                 onNavigateToChats = onNavigateToChats,
@@ -117,9 +119,9 @@ fun DoctorPatientListScreen(
                 ) {
                     Text(
                         text = if (patients.isEmpty()) 
-                            "Você ainda não possui pacientes vinculados.\nPacientes aparecerão aqui assim que realizarem o primeiro agendamento com você." 
+                            stringResource(R.string.no_patients_linked)
                         else 
-                            "Nenhum paciente encontrado com o termo digitado.",
+                            stringResource(R.string.no_patients_found_search),
                         color = Color.Gray,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center
@@ -172,12 +174,12 @@ fun PatientCard(patient: Patient, onClick: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = patient.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF1E293B))
                 Text(
-                    text = "CPF: ${patient.cpf} • $displayAge anos",
+                    text = stringResource(R.string.patient_profile_subtitle, patient.cpf, displayAge),
                     fontSize = 12.sp,
                     color = Color(0xFF64748B)
                 )
                 Text(
-                    text = "Altura: ${patient.height}cm  Peso: ${patient.weight}kg",
+                    text = stringResource(R.string.patient_profile_metrics, patient.height, patient.weight),
                     fontSize = 11.sp,
                     color = Color(0xFF94A3B8)
                 )

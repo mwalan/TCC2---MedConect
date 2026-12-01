@@ -10,10 +10,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.R
 import com.medconect.data.model.SPECIALTIES_LIST
 import com.medconect.ui.components.MedConectButton
 import com.medconect.ui.theme.MedConectTheme
@@ -40,6 +42,11 @@ fun RegisterDoctorScreen(
 
     val scrollState = rememberScrollState()
 
+    val errFillRequired = stringResource(R.string.error_fill_required_fields)
+    val errSpecifySpecialty = stringResource(R.string.error_specify_specialty)
+    val errPasswordMinLength = stringResource(R.string.error_password_min_length)
+    val errPasswordsDontMatch = stringResource(R.string.error_passwords_dont_match)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -56,13 +63,13 @@ fun RegisterDoctorScreen(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "MedConect",
+                    text = stringResource(R.string.app_name),
                     color = Color.White,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Prontuários & Consultas em Tempo Real",
+                    text = stringResource(R.string.subtitle_realtime_records),
                     color = Color.White.copy(alpha = 0.8f),
                     fontSize = 10.sp
                 )
@@ -77,14 +84,14 @@ fun RegisterDoctorScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Cadastro Profissional",
+                    text = stringResource(R.string.professional_registration),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B),
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = "Voltar",
+                    text = stringResource(R.string.back),
                     color = TealPrimary,
                     modifier = Modifier.clickable { onNavigateBack() }
                 )
@@ -112,8 +119,8 @@ fun RegisterDoctorScreen(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it; localError = null },
-                label = { Text("Nome Completo") },
-                placeholder = { Text("Ex: Dr. Alan") },
+                label = { Text(stringResource(R.string.full_name)) },
+                placeholder = { Text(stringResource(R.string.doctor_name_placeholder)) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isLoading
             )
@@ -124,8 +131,8 @@ fun RegisterDoctorScreen(
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it; localError = null },
-                    label = { Text("E-mail") },
-                    placeholder = { Text("nome@medconect.com.br") },
+                    label = { Text(stringResource(R.string.email)) },
+                    placeholder = { Text(stringResource(R.string.email_placeholder)) },
                     modifier = Modifier.weight(1.5f),
                     enabled = !isLoading
                 )
@@ -133,8 +140,8 @@ fun RegisterDoctorScreen(
                 OutlinedTextField(
                     value = crm,
                     onValueChange = { crm = it; localError = null },
-                    label = { Text("CRM (Números/UF) *") },
-                    placeholder = { Text("Ex: 123456/SP") },
+                    label = { Text(stringResource(R.string.crm_label)) },
+                    placeholder = { Text(stringResource(R.string.crm_placeholder)) },
                     modifier = Modifier.weight(1f),
                     enabled = !isLoading
                 )
@@ -146,7 +153,7 @@ fun RegisterDoctorScreen(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it; localError = null },
-                    label = { Text("Senha (mín. 6 caract.)") },
+                    label = { Text(stringResource(R.string.password_min_6)) },
                     modifier = Modifier.weight(1f),
                     visualTransformation = PasswordVisualTransformation(),
                     enabled = !isLoading
@@ -155,7 +162,7 @@ fun RegisterDoctorScreen(
                 OutlinedTextField(
                     value = confirmPassword,
                     onValueChange = { confirmPassword = it; localError = null },
-                    label = { Text("Confirmar Senha") },
+                    label = { Text(stringResource(R.string.confirm_password)) },
                     modifier = Modifier.weight(1f),
                     visualTransformation = PasswordVisualTransformation(),
                     enabled = !isLoading
@@ -174,7 +181,7 @@ fun RegisterDoctorScreen(
                     value = selectedSpecialty,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Especialidade Principal *") },
+                    label = { Text(stringResource(R.string.main_specialty)) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isExpanded) },
                     colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
                     modifier = Modifier
@@ -206,8 +213,8 @@ fun RegisterDoctorScreen(
                 OutlinedTextField(
                     value = customSpecialty,
                     onValueChange = { customSpecialty = it; localError = null },
-                    label = { Text("Especifique a Especialidade *") },
-                    placeholder = { Text("Ex: Cirurgia Cardíaca") },
+                    label = { Text(stringResource(R.string.specify_specialty)) },
+                    placeholder = { Text(stringResource(R.string.specialty_placeholder)) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isLoading
                 )
@@ -218,9 +225,9 @@ fun RegisterDoctorScreen(
             OutlinedTextField(
                 value = education,
                 onValueChange = { education = it; localError = null },
-                label = { Text("Histórico de Formação Acadêmica (Opcional)") },
+                label = { Text(stringResource(R.string.academic_education_history)) },
                 modifier = Modifier.fillMaxWidth().height(120.dp),
-                placeholder = { Text("Descreva graduação, pós graduação, mestrado...") },
+                placeholder = { Text(stringResource(R.string.education_placeholder)) },
                 enabled = !isLoading
             )
 
@@ -232,7 +239,7 @@ fun RegisterDoctorScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "O CRM será avaliado matematicamente e em sigilo. O médico poderá conectar a sua conta do Google Agenda no painel de configurações pós-cadastro para ativar o bloqueio passivo de conflitos.",
+                    text = stringResource(R.string.crm_evaluation_disclaimer),
                     fontSize = 10.sp,
                     color = Color(0xFF00695C),
                     modifier = Modifier.padding(12.dp)
@@ -245,21 +252,21 @@ fun RegisterDoctorScreen(
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
             } else {
                 MedConectButton(
-                    text = "Concluir Registro Médico",
+                    text = stringResource(R.string.complete_doctor_registration),
                     onClick = {
                         val finalSpecialty = if (selectedSpecialty == "Outras") customSpecialty.trim() else selectedSpecialty
                         when {
                             name.isBlank() || email.isBlank() || crm.isBlank() -> {
-                                localError = "Por favor, preencha todos os campos obrigatórios."
+                                localError = errFillRequired
                             }
                             selectedSpecialty == "Outras" && customSpecialty.isBlank() -> {
-                                localError = "Por favor, especifique qual é a sua especialidade."
+                                localError = errSpecifySpecialty
                             }
                             password.length < 6 -> {
-                                localError = "A senha deve ter no mínimo 6 caracteres."
+                                localError = errPasswordMinLength
                             }
                             password != confirmPassword -> {
-                                localError = "As senhas não coincidem."
+                                localError = errPasswordsDontMatch
                             }
                             else -> {
                                 localError = null

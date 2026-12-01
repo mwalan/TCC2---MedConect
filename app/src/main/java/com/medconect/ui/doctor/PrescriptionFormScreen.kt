@@ -12,10 +12,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.R
 import com.medconect.data.model.Patient
 import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
@@ -45,13 +47,13 @@ fun PrescriptionFormScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("ATENDIMENTO ATIVO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.LightGray)
-                        Text("Prescrever para ${patient.name}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(stringResource(R.string.active_consultation_header), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.LightGray)
+                        Text(stringResource(R.string.prescribe_for_patient, patient.name), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 },
                 actions = {
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Default.Close, contentDescription = "Fechar", tint = Color.White)
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close), tint = Color.White)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF1E293B))
@@ -75,7 +77,7 @@ fun PrescriptionFormScreen(
                 ) {
                     Icon(Icons.Default.CheckCircle, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Finalizar Atendimento e Emitir Receita", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.finish_consultation_issue_prescription), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -97,18 +99,18 @@ fun PrescriptionFormScreen(
                     modifier = Modifier.padding(12.dp),
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    InfoBadge("Idade: ${patient.age} anos")
+                    InfoBadge(stringResource(R.string.age_format, patient.age))
                     Spacer(modifier = Modifier.width(8.dp))
-                    InfoBadge("Altura: ${patient.height} cm")
+                    InfoBadge(stringResource(R.string.height_cm_format, patient.height))
                     Spacer(modifier = Modifier.width(8.dp))
-                    InfoBadge("Peso: ${patient.weight} kg")
+                    InfoBadge(stringResource(R.string.weight_kg_format, patient.weight))
                 }
             }
 
             // Editor de Prescrição
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "Receita Médica / Condutas Clínicas",
+                    text = stringResource(R.string.medical_prescription_clinical_conducts),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B)
@@ -119,7 +121,7 @@ fun PrescriptionFormScreen(
                 OutlinedTextField(
                     value = prescriptionText,
                     onValueChange = { prescriptionText = it },
-                    placeholder = { Text("Ex: 1. Paracetamol 500mg - 1 comprimido a cada 6 horas...", fontSize = 14.sp, color = Color.LightGray) },
+                    placeholder = { Text(stringResource(R.string.prescription_placeholder), fontSize = 14.sp, color = Color.LightGray) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(200.dp),
@@ -134,7 +136,7 @@ fun PrescriptionFormScreen(
 
                 // Checklist de Exames
                 Text(
-                    text = "Solicitação de Exames (Checklist)",
+                    text = stringResource(R.string.exam_request_checklist),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B)

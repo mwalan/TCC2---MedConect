@@ -1,3 +1,187 @@
 <resources>
     <string name="app_name">MedConect</string>
+    <string name="subtitle_realtime_records">Prontuários &amp; Consultas em Tempo Real</string>
+    <string name="welcome_title">Seja bem-vindo</string>
+    <string name="welcome_description">A ponte segura entre médicos e pacientes. Agende consultas, converse em tempo real e acesse prontuários.</string>
+    <string name="im_patient">Sou Paciente</string>
+    <string name="im_doctor">Sou Médico</string>
+
+    <string name="access_as_role">Acesso como %s</string>
+    <string name="back">Voltar</string>
+    <string name="registered_email">Email Cadastrado</string>
+    <string name="access_password">Senha de Acesso</string>
+    <string name="forgot_password">Esqueci minha senha</string>
+    <string name="enter_app">Entrar no Aplicativo</string>
+    <string name="dont_have_account">Não possui uma conta?</string>
+    <string name="create_new_registration_role">Criar Novo Cadastro de %s</string>
+
+    <string name="patient_registration_title">Cadastro Coletivo</string>
+    <string name="full_name">Nome Completo</string>
+    <string name="email">E-mail</string>
+    <string name="password_min_6">Senha (mín. 6 caract.)</string>
+    <string name="confirm_password">Confirmar Senha</string>
+    <string name="cpf">CPF</string>
+    <string name="cpf_placeholder">000.000.000-00</string>
+    <string name="birth_date">Data de Nascimento</string>
+    <string name="date_placeholder">dd/mm/aaaa</string>
+    <string name="height_cm">Altura (cm)</string>
+    <string name="height_placeholder">Ex: 175</string>
+    <string name="weight_kg">Peso (kg)</string>
+    <string name="weight_placeholder">Ex: 78.5</string>
+    <string name="complete_registration">Concluir Cadastro</string>
+
+    <string name="error_fill_name_email">Por favor, preencha o Nome e o E-mail.</string>
+    <string name="error_invalid_email">O e-mail digitado é inválido.</string>
+    <string name="error_password_min_length">A senha deve conter no mínimo 6 caracteres.</string>
+    <string name="error_passwords_dont_match">A senha e a confirmação de senha não coincidem.</string>
+    <string name="error_cpf_11_digits">O CPF deve conter exatamente 11 dígitos numéricos.</string>
+    <string name="error_birth_date_format">A data de nascimento deve estar no formato dd/mm/aaaa.</string>
+
+    <string name="error_cpf_already_registered">Este CPF já está cadastrado no sistema. Por favor, utilize outro CPF ou faça login.</string>
+    <string name="error_firestore_permission">Não foi possível acessar o banco de dados no momento. Verifique sua conexão.</string>
+    <string name="error_email_in_use">Este e-mail já está cadastrado por outra conta. Tente fazer login ou recuperar sua senha.</string>
+    <string name="error_invalid_email_format">O formato do e-mail inserido é inválido. Verifique se digitou corretamente.</string>
+    <string name="error_weak_password">A senha é muito fraca. Escolha uma senha com pelo menos 6 caracteres.</string>
+    <string name="error_user_not_found">Não encontramos nenhuma conta cadastrada com este e-mail.</string>
+    <string name="error_wrong_credentials">E-mail ou senha incorretos. Verifique suas credenciais e tente novamente.</string>
+    <string name="error_network_failure">Falha na conexão com a internet. Verifique sua rede e tente novamente.</string>
+    <string name="error_auth_disabled">O serviço de autenticação por e-mail e senha está temporariamente indisponível.</string>
+    <string name="error_generic">Ocorreu um erro ao processar sua solicitação. Por favor, tente novamente.</string>
+    <string name="error_wrong_role_account">Esta conta pertence a outro tipo de perfil.</string>
+
+    <string name="professional_registration">Cadastro Profissional</string>
+    <string name="doctor_name_placeholder">Ex: Dr. Alan</string>
+    <string name="email_placeholder">nome@medconect.com.br</string>
+    <string name="crm_label">CRM (Números/UF) *</string>
+    <string name="crm_placeholder">Ex: 123456/SP</string>
+    <string name="main_specialty">Especialidade Principal *</string>
+    <string name="specify_specialty">Especifique a Especialidade *</string>
+    <string name="specialty_placeholder">Ex: Cirurgia Cardíaca</string>
+    <string name="academic_education_history">Histórico de Formação Acadêmica (Opcional)</string>
+    <string name="education_placeholder">Descreva graduação, pós graduação, mestrado...</string>
+    <string name="crm_evaluation_disclaimer">O CRM será avaliado matematicamente e em sigilo. O médico poderá conectar a sua conta do Google Agenda no painel de configurações pós-cadastro para ativar o bloqueio passivo de conflitos.</string>
+    <string name="complete_doctor_registration">Concluir Registro Médico</string>
+    <string name="error_fill_required_fields">Por favor, preencha todos os campos obrigatórios.</string>
+    <string name="error_specify_specialty">Por favor, especifique qual é a sua especialidade.</string>
+
+    <string name="tab_home">Início</string>
+    <string name="tab_specialists">Especialistas</string>
+    <string name="tab_history">Histórico</string>
+    <string name="tab_messages">Mensagens</string>
+    <string name="close">Fechar</string>
+    <string name="next_appointment_featured">PRÓXIMA CONSULTA EM DESTAQUE</string>
+    <string name="upcoming_appointments_scheduled">PRÓXIMOS COMPROMISSOS AGENDADOS</string>
+    <string name="no_upcoming_appointments">Você não possui consultas futuras agendadas.\nUse \'Buscar Médicos\' para agendar uma consulta.</string>
+    <string name="cancellation_blocked_message">Cancelamento bloqueado: só é permitido cancelar com no mínimo 24 horas de antecedência do horário agendado (%s às %s).</string>
+    <string name="patient_profile_subtitle">CPF: %s • %d anos</string>
+    <string name="patient_profile_metrics">Altura: %dcm  Peso: %.1fkg</string>
+    <string name="logout">Sair</string>
+    <string name="search_doctors_placeholder">Buscar profissionais ou especialidades...</string>
+    <string name="search_doctors">Buscar Médicos</string>
+    <string name="my_history">Meu Histórico</string>
+    <string name="presence_confirmed_patient">✓ Presença Confirmada pelo Paciente</string>
+    <string name="confirm_presence">Confirmar Presença</string>
+    <string name="chat">Chat</string>
+    <string name="cancel">Cancelar</string>
+    <string name="status_cancelled">Cancelada</string>
+    <string name="status_completed">Concluída</string>
+    <string name="status_presence_confirmed">Presença Confirmada</string>
+    <string name="status_past">Passada</string>
+    <string name="status_pending">Pendente</string>
+
+    <string name="find_specialists">Encontrar Especialistas</string>
+    <string name="search_doctor_filter_placeholder">Buscar por nome, CRM ou especialidade...</string>
+    <string name="all">Todos</string>
+    <string name="no_doctors_registered">Nenhum médico cadastrado na plataforma ainda.</string>
+    <string name="no_doctors_found_filters">Nenhum médico encontrado com estes filtros.</string>
+    <string name="crm_prefix">CRM: %s</string>
+
+    <string name="doctor_profile_title">Perfil do Médico</string>
+    <string name="choose_appointment_date">Escolha uma Data para Consulta (Próximos 3 Meses):</string>
+    <string name="available_times_for_date">Horários Disponíveis do Médico para %s:</string>
+    <string name="confirm_appointment">Confirmar Agendamento</string>
+    <string name="chat_enabled_disclaimer">O chat com o Dr. será habilitado imediatamente no instante em que você efetuar o seu primeiro agendamento.</string>
+    <string name="mini_bio_education">Mini-Bio e Formação:</string>
+    <string name="default_education_bio">Graduado pela Faculdade de Medicina. Residência e especialização na área de atuação.</string>
+
+    <string name="my_clinical_history">Meu Histórico Clínico</string>
+    <string name="search_history_placeholder">Pesquisar por médico, data ou especialidade...</string>
+    <string name="no_records_registered">Você ainda não possui nenhuma receita ou prontuário registrado.</string>
+    <string name="no_records_found_filter">Nenhum prontuário encontrado com o filtro inserido.</string>
+    <string name="consultation_on_date">CONSULTA em %s</string>
+    <string name="recipe_singular">receita</string>
+    <string name="recipe_plural">receitas</string>
+    <string name="recipe_label">Receita %d</string>
+    <string name="view_recipe_label">Ver Receita %d</string>
+    <string name="preview_label">PRÉVIA:</string>
+    <string name="exams_ordered_format">Exames Solicitados: %s</string>
+
+    <string name="tab_schedule">Agenda</string>
+    <string name="tab_patients">Pacientes</string>
+    <string name="tab_chats">Chats</string>
+    <string name="tab_config_api">Config. API</string>
+    <string name="calendar_synced">Sincronizada</string>
+    <string name="calendar_not_connected">Não conectada</string>
+    <string name="google_calendar_status">Google Agenda: %s</string>
+    <string name="filter_today">Hoje</string>
+    <string name="schedule_grid">Grade Horários</string>
+    <string name="week_days_heading">1. Dias da Semana de Atendimento</string>
+    <string name="week_days_subtitle">Selecione os dias da semana em que você realiza consultas:</string>
+    <string name="hours_24h_heading">2. Horários de Atendimento (Cobertura 24 Horas)</string>
+    <string name="hours_24h_subtitle">Marque os horários das 24 horas em que você estará disponível:</string>
+    <string name="save_schedule_grid">Salvar Grade e Dias de Atendimento</string>
+    <string name="link_google_calendar">Linkar Google Agenda</string>
+    <string name="link_calendar_subtitle">Sincronize seus horários pessoais para evitar conflitos.</string>
+    <string name="today_tomorrow_agenda">AGENDA DE HOJE &amp; AMANHÃ</string>
+    <string name="appointments_count_format">%d agendados</string>
+    <string name="doctor_header_info">CRM: %s • %s</string>
+    <string name="status_appointment_pending">Consulta Pendente de Confirmação</string>
+    <string name="status_appointment_completed">Consulta Finalizada</string>
+    <string name="status_appointment_cancelled">Consulta Cancelada</string>
+    <string name="attend">Atender</string>
+    <string name="open_chat">Abrir Chat</string>
+    <string name="confirm">Confirmar</string>
+    <string name="complete">Concluir</string>
+
+    <string name="patient_search_subtitle_header">BUSCA DE PACIENTES</string>
+    <string name="patient_history_heading">Seu Histórico de Pacientes</string>
+    <string name="search_patient_placeholder">Pesquisar paciente pelo nome ou CPF...</string>
+    <string name="no_patients_linked">Você ainda não possui pacientes vinculados.\nPacientes aparecerão aqui assim que realizarem o primeiro agendamento com você.</string>
+    <string name="no_patients_found_search">Nenhum paciente encontrado com o termo digitado.</string>
+
+    <string name="medical_record_view_title">PRONTUÁRIO</string>
+    <string name="new_prescription">Nova Receita</string>
+    <string name="conducts_history_heading">HISTÓRICO DE CONDUTAS E RECEITAS EMITIDAS</string>
+    <string name="no_conducts_registered">Você ainda não registrou nenhuma conduta para este paciente. Use \'Nova Receita\' para iniciar.</string>
+    <string name="consultation_dash_date">CONSULTA — %s</string>
+    <string name="prescription_preview_label">PRÉVIA DA RECEITA:</string>
+    <string name="lgpd_disclaimer">Restrição de Visão Clínica: Os prontuários gerados por outros médicos para este paciente estão ocultados para conformidade com a Lei de Prontuários Eletrônicos (Sigilo Profissional).</string>
+    <string name="age_format">Idade: %d anos</string>
+    <string name="height_cm_format">Altura: %d cm</string>
+    <string name="weight_kg_format">Peso: %.1f kg</string>
+    <string name="cpf_format">CPF: %s</string>
+
+    <string name="active_consultation_header">ATENDIMENTO ATIVO</string>
+    <string name="prescribe_for_patient">Prescrever para %s</string>
+    <string name="finish_consultation_issue_prescription">Finalizar Atendimento e Emitir Receita</string>
+    <string name="medical_prescription_clinical_conducts">Receita Médica / Condutas Clínicas</string>
+    <string name="prescription_placeholder">Ex: 1. Paracetamol 500mg - 1 comprimido a cada 6 horas...</string>
+    <string name="exam_request_checklist">Solicitação de Exames (Checklist)</string>
+
+    <string name="active_conversations">Conversas Ativas</string>
+    <string name="received_messages">Mensagens Recebidas</string>
+    <string name="no_messages_sent_yet">Nenhuma mensagem enviada ainda.</string>
+    <string name="active_patient_label">PACIENTE ATIVO</string>
+
+    <string name="view_medical_record">VER PRONTUÁRIO</string>
+    <string name="write_message_placeholder">Escreva uma mensagem...</string>
+    <string name="send">Enviar</string>
+
+    <string name="close_prescription">Fechar Receita</string>
+    <string name="digital_medical_prescription">RECEITA MÉDICA DIGITAL</string>
+    <string name="specialty_format">Especialidade: %s</string>
+    <string name="issue_date_format">Data de Emissão: %s</string>
+    <string name="prescription_medical_conducts">PRESCRIÇÃO / CONDUTAS MÉDICAS:</string>
+    <string name="exam_requests_heading">SOLICITAÇÃO DE EXAMES:</string>
+    <string name="signed_digitally_disclaimer">✓ Documento assinado digitalmente via MedConect.</string>
 </resources>

@@ -16,10 +16,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.R
 import com.medconect.data.model.Message
 import com.medconect.ui.theme.MedConectTheme
 import com.medconect.ui.theme.TealPrimary
@@ -65,7 +67,7 @@ fun ChatRoomScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
@@ -76,7 +78,7 @@ fun ChatRoomScreen(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                             modifier = Modifier.padding(end = 8.dp)
                         ) {
-                            Text("VER PRONTUÁRIO", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.view_medical_record), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 },
@@ -101,7 +103,7 @@ fun ChatRoomScreen(
                     OutlinedTextField(
                         value = textState,
                         onValueChange = { textState = it },
-                        placeholder = { Text("Escreva uma mensagem...", fontSize = 14.sp) },
+                        placeholder = { Text(stringResource(R.string.write_message_placeholder), fontSize = 14.sp) },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(24.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -118,7 +120,7 @@ fun ChatRoomScreen(
                         },
                         colors = IconButtonDefaults.iconButtonColors(containerColor = if (role == "Paciente") TealPrimary else Color(0xFF6366F1))
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar", tint = Color.White)
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.send), tint = Color.White)
                     }
                 }
             }

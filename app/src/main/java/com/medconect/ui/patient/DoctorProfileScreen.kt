@@ -23,11 +23,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medconect.R
 import com.medconect.data.model.Appointment
 import com.medconect.data.model.AppointmentStatus
 import com.medconect.data.model.DEFAULT_AVAILABLE_HOURS
@@ -119,10 +121,10 @@ fun DoctorProfileScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Perfil do Médico", fontSize = 18.sp, fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.doctor_profile_title), fontSize = 18.sp, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -146,7 +148,7 @@ fun DoctorProfileScreen(
             // Seção de Agendamento
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "Escolha uma Data para Consulta (Próximos 3 Meses):",
+                    text = stringResource(R.string.choose_appointment_date),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B)
@@ -166,7 +168,7 @@ fun DoctorProfileScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "Horários Disponíveis do Médico para $selectedDate:",
+                    text = stringResource(R.string.available_times_for_date, selectedDate),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B)
@@ -192,7 +194,7 @@ fun DoctorProfileScreen(
                 ) {
                     Icon(Icons.Default.CheckCircle, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Confirmar Agendamento", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.confirm_appointment), fontWeight = FontWeight.Bold)
                 }
                 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -207,7 +209,7 @@ fun DoctorProfileScreen(
                         Icon(Icons.Default.Info, contentDescription = null, tint = Color(0xFFEA580C), modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "O chat com o Dr. será habilitado imediatamente no instante em que você efetuar o seu primeiro agendamento.",
+                            text = stringResource(R.string.chat_enabled_disclaimer),
                             fontSize = 10.sp,
                             color = Color(0xFF9A3412)
                         )
@@ -222,6 +224,7 @@ fun DoctorProfileScreen(
 
 @Composable
 fun DoctorInfoCard(doctor: Doctor) {
+    val defaultEducationBio = stringResource(R.string.default_education_bio)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = Color.White,
@@ -242,15 +245,15 @@ fun DoctorInfoCard(doctor: Doctor) {
                 Column {
                     Text(text = doctor.name, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                     Text(text = doctor.mainSpecialty, color = TealPrimary, fontWeight = FontWeight.Medium)
-                    Text(text = "CRM: ${doctor.crm}", fontSize = 12.sp, color = Color.Gray)
+                    Text(text = stringResource(R.string.crm_prefix, doctor.crm), fontSize = 12.sp, color = Color.Gray)
                 }
             }
             
             Spacer(modifier = Modifier.height(20.dp))
             
-            Text(text = "Mini-Bio e Formação:", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(text = stringResource(R.string.mini_bio_education), fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Text(
-                text = doctor.education.ifEmpty { "Graduado pela Faculdade de Medicina. Residência e especialização na área de atuação." },
+                text = doctor.education.ifEmpty { defaultEducationBio },
                 fontSize = 13.sp,
                 color = Color.Gray,
                 lineHeight = 18.sp
